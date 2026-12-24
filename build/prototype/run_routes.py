@@ -1,0 +1,97 @@
+"""原型跑法（荣耀 9X 插在这台电脑上）：证明被挡 → 每条路点圆 10 次 → 拉日志和截图 → 出表。
+
+用法：python3 run_routes.py <证据目录> --只发文件传输助手
+跑前人要做：微信打开「文件传输助手」，表情面板收起；先在手机上跑过一次 setup_positions.js（记位置）。
+点圆用 adb input tap（和手指一样，不开触摸浏览）。
+"""
+
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import summarize_routes
+
+S = "TEST_DEVICE_SERIAL"
+AUTOX_RUN = [
+    "am",
+    "start",
+    "-n",
+    "org.autojs.autoxjs.v6/org.autojs.autojs.external.shortcut.ShortcutActivity",
+    "--es",
+    "path",
+]
+PH = "/sdcard/Download/ybd_proto/"
+HERE = Path(__file__).resolve().parent
+SCRIPTS = [
+    "blocked_send_core.js",
+    "phone_common.js",
+    "circle.js",
+    "block_probe.js",
+    "route_image.js",
+    "route_fixed.js",
+    "setup_positions.js",
+]
+CIRCLE_CENTER = (40 + 75, 700 + 75)  # circle.js 的 CIRCLE
+TRIES, GAP_S = 10, 5
+
+
+def adb(*a, t=30):
+    return subprocess.run(
+        ["adb", "-s", S, *a], check=True, capture_output=True, text=True, timeout=t
+    ).stdout
+
+
+def phone_log():
+    return adb("shell", "cat", PH + "ybd_proto.log")
+
+
+def wait_for(text, deadline):
+    end = time.time() + deadline
+    while time.time() < end:
+        if text in phone_log():
+            return
+        time.sleep(1)
+    raise SystemExit(f"等 {text!r} 超时：看手机屏幕")
+
+
+def main(out):
+    out.mkdir(parents=True, exist_ok=True)
+    for f in SCRIPTS:
+        adb("push", str(HERE / f), PH + f)
+    adb("shell", "rm", "-f", PH + "ybd_proto.log")
+    (out / "block_wechat.png").write_bytes(
+        subprocess.run(
+            ["adb", "-s", S, "exec-out", "screencap", "-p"],
+            check=True,
+            capture_output=True,
+        ).stdout
+    )
+    adb("shell", *AUTOX_RUN, PH + "block_probe.js")
+    wait_for("DONE block", 30)
+    for route in ("image", "fixed"):
+        adb("shell", *AUTOX_RUN, PH + f"route_{route}.js")
+        wait_for(f"ready route={route}", 30)
+        time.sleep(2)
+        for _ in range(TRIES):
+            adb("shell", "input", "tap", *map(str, CIRCLE_CENTER))
+            time.sleep(GAP_S)
+        adb("shell", "am", "force-stop", "org.autojs.autoxjs.v6")
+        time.sleep(2)
+    adb("pull", PH, str(out / "phone"))
+    text = phone_log()
+    (out / "ybd_proto.log").write_text(text, encoding="utf-8")
+    result = (
+        summarize_routes.block_line(text)
+        + "\n\n"
+        + summarize_routes.table(summarize_routes.summarize(text))
+        + "\n"
+    )
+    (out / "结果.md").write_text(result, encoding="utf-8")
+    print(result)
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 3 or sys.argv[2] != "--只发文件传输助手":
+        raise SystemExit(__doc__)
+    main(Path(sys.argv[1]).resolve())
