@@ -2,8 +2,8 @@
 # The tools `make -C build check` needs, on a GitHub Linux machine: the JS checking
 # tools (build/package-lock.json), ruff, a JDK and the Android platform jar that
 # build/patch_helper.py compiles the accessibility helper against. Used by checks.yml
-# and by the agent workflows (.github/workflows/agent-*.yml), so the agent checks its
-# work exactly the way CI does.
+# and, as their `setup` input, by the factory workflows (.github/workflows/factory-*.yml),
+# so the agent checks its work exactly the way CI does.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
