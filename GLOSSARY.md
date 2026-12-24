@@ -20,14 +20,6 @@ _Avoid_: 表情按钮 (in English text), emoji button
 The panel WeChat shows after the **Sticker button**, holding the driver's saved stickers including the **Plate sticker**.
 _Avoid_: 表情面板 (in English text), emoji keyboard
 
-**Setup**:
-The app finding the **Sticker button** and the **Plate sticker** on screen by itself and keeping their **Saved positions**; the driver does nothing beyond allowing screen capture once.
-_Avoid_: calibration, 标位置, marking
-
-**Saved position**:
-Where on the screen the **Sticker button** or the **Plate sticker** was last found by **Setup**; a tap of the **Circle** uses only these.
-_Avoid_: cache, cache2, cache3
-
 ## Finding and fixing problems
 
 **Log**:

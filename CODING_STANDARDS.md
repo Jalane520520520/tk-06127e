@@ -2,102 +2,73 @@
 
 The review rules for this repo: judgement calls only. Tests on the fake phone,
 95% line coverage of `main.js`, lint (`build/lint.js`, ruff), formatting
-(prettier, ruff format) and the release checks (`build/check_release.py`:
-version, BUILD stamp, dist rebuilt) are already enforced by `make -C build check`
-and CI (`.github/workflows/checks.yml`); leave those to the tools.
+(prettier, ruff format), the release checks (`build/check_release.py`) and the
+file-size check (5,000 tokens per file, the course's `check-file-tokens`) are
+enforced by `make -C build check` and CI; leave those to the tools.
 
-Apply every rule below to each hunk of the diff. Use the words in
-`GLOSSARY.md` (**Circle**, **Plate sticker**, **Sticker button**,
-**Sticker panel**, **Setup**, **Saved position**, **Log**, **Remote line**).
+What the code must do is the spec's job (the issue a PR closes), not this
+file's. These rules are how the code is written, whatever it does. They are
+borrowed from the SPM project and Matt's course (`cohort-005-course`), adapted
+to an AutoX.js script. Use the words in `GLOSSARY.md`.
 
-## What 一步点 is
+Apply every rule below to each hunk of the diff.
 
-An AutoX.js script (`build/main.js`) packed in an APK. One tap of the **Circle**
-sends the driver's **Plate sticker** in the WeChat/WeCom group where an order
-picture just appeared. The phone downloads the script from our server
-(`build/loader.js`), so a script change reaches every client phone.
+## Client wording
 
-## Client rules (from the client, never change them)
+1. Every word the driver reads (the **Circle**, dialogs, toasts) is short,
+   plain Chinese and says what to do next, not only what went wrong.
+2. Keep the client's own words exactly as he set them when the spec quotes
+   them.
+3. Text only we read (logs, our tools) is out of scope.
 
-1. Never send by itself. One tap of the **Circle** = one sticker, nothing more
-   (「别自动抢啊，我们不让乱抢」).
-2. The tap must not wait (「点一下子下不能有延迟」). The tap path may not be
-   slower than 0.30's measured median on the client's phone: 225 ms when the
-   **Sticker button** is known (`evidence/client_030_1212`). Any new wait on
-   the tap path is a finding; say the measured or expected milliseconds.
-3. Never send the wrong sticker. Tap only at **Saved positions** that **Setup**
-   found; when **Setup** has not found them, the **Circle** does nothing and the
-   **Log** says why.
-4. Normal phone use comes first: no change may turn on touch exploration or
-   any other system mode that changes how the phone responds to the finger
-   (boss rejected that route on 12-22).
-5. The client installs nothing but 一步点: no helper apps, no developer mode.
+## Failing and reading input
 
-## WeChat
+1. A failure is never swallowed. An empty `catch` is a finding; a caught
+   failure is logged with what failed and why, or thrown on.
+2. Parse at the edge, one parser per source: a server reply, a stored value or
+   a phone setting is read and checked in one place; inside, trust it.
+3. Keep secrets (the server token) out of logs and out of anything shown.
 
-1. Never defeat WeChat's own restrictions: no faked package name, signature or
-   accessibility whitelist, no patched WeChat. They break WeChat's terms and
-   put the driver's account at risk (WeChat's automation crackdown, 12-03).
-2. Do not depend on reading WeChat's screen (accessibility nodes): since 8.0.81
-   WeChat can blank it per account from its server. Positions come from
-   screenshots in **Setup**.
-3. A WeChat layout guess (a search area, an offset, a match threshold) lives in
-   one place and says which WeChat version and phone it was measured on.
+## Naming and structure
 
-## Script
+1. A comment says why, not what. A name says what the thing is or returns,
+   unabbreviated: no one-letter globals.
+2. A boolean reads as a question: `is`, `has`, `can`.
+3. State lives once; derive the rest. A value that can be worked out is not
+   stored beside its source.
+4. A fixed number about the screen (a size, an offset, a wait) lives in one
+   named place, with where it was measured.
+5. Enumerations (result kinds, step names) live in one place, not as string
+   literals repeated across the file.
+6. Design deep modules: a lot of behaviour behind a small interface, testable
+   through it. A shallow module is a deepening candidate (Matt's
+   `codebase-design`).
+7. Leave arguments you were handed unmutated.
+8. Take the clock as an argument where timing matters, so tests can fix it.
+9. Remove dead code and unreachable branches; git keeps the history.
+10. A product or design decision lives in an ADR in `docs/adr/`, not in a
+    comment or a changelog comment in the code.
 
-1. Words the driver reads (the **Circle** labels, dialogs) are short, plain
-   Chinese, and say what to do next.
-2. Everything slow (screenshots, image matching, file writes, uploads) stays
-   off the tap path; do it before the tap or after it. **Setup** runs only on a
-   change (screen size or split screen, rotation, font or display size, WeChat
-   update, new phone, app start) or after a post-tap check fails, never on a
-   timer.
-3. A comment says why, not what. Names say what the thing is.
-4. State lives once; derive the rest. Saved values go through `store`.
-5. Size: a file stays under 500 lines and a function under 50 lines. Existing
-   code over the limit may not grow; new code meets it.
+## Splitting big files
 
-## Logs
+1. When the size check forces a split, the split is its own commit and a pure
+   move: each line arrives as it left; only the edits the move needs.
+2. An old problem in moved code moves as it is and is named in the PR for a
+   follow-up ticket.
 
-1. Every tap, **Setup** and failure is logged with the step that ran and its
-   time in ms, so a bug on a client's phone is visible without that phone.
-2. Logging costs the tap path no more than 5 ms; uploads happen off it.
-3. A failure **Log** names the step that failed and why (no screenshot, button
-   not found with its match score, panel did not open, sticker did not post).
-   A screenshot goes with it: the **Sticker panel** area first, the full screen
-   only when that is not enough.
-4. A phone is identified by an ID that survives reinstall. The report token
-   never appears in a **Log**.
+## Tests and commits
 
-## Remote line
-
-1. Off by default; switched on for one phone at a time from our server.
-2. A fixed list of commands (info, screenshot, logs, tap, swipe, test send);
-   never runs code sent over the line.
-3. The **Circle** shows a mark while the **Remote line** is connected.
-
-## Borrowed code
-
-1. Borrow methods, not code, from GPL projects (Smart-AutoClicker is GPL-3.0);
-   a comment names what was borrowed and from where.
-2. Prefer what AutoX already ships (screen capture, `images.findImage`,
-   gesture taps) over new code.
+1. A test is named for the behaviour, drives the script through its public
+   seam (the fake phone, `build/fake_phone.js`) and keeps its fixture beside
+   it. Build and fix test-first with Matt's `tdd` skill.
+2. Test our code, not AutoX or Android.
+3. A commit does one thing and says why.
 
 ## Versions and release
 
 1. Every script change bumps `VERSION` in `build/main.js`, adds its row on top
    of `build/版本.md`, and rebuilds `build/dist` with `make_dist.py`.
-2. Nothing is published to the server or sent to the client from a PR. A PR
-   says what was proven on the fake phone and what still needs a real phone.
-3. A claim that it sends on a phone needs a real sticker send on that phone
-   (文件传输助手 only), with the **Log** line or screenshot. Delivery needs that
-   on all four phones: our 9X and the client's three.
-
-## Tests and commits
-
-1. A test is named for the behaviour and drives the script through the fake
-   phone (`build/fake_phone.js`), not its internals. Image matching is tested
-   with fixed screenshots in and the expected position out. Build and fix
-   test-first with Matt's `tdd` skill.
-2. A commit does one thing and says why.
+2. Nothing is published to the server or sent to a client from a PR. A PR says
+   what was proven on the fake phone and what still needs a real phone.
+3. A claim that it works on a phone needs proof from that phone (log line or
+   screenshot), with test sends only to 文件传输助手.
