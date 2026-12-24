@@ -1,0 +1,39 @@
+# CI: the same one command as on the Mac, `make -C build check` (tests on the fake
+# phone, 95% line coverage of main.js, lint, format, release checks), on every pull
+# request and every push to main. No secrets. Real-phone checks (the 9X) cannot run
+# here; they stay a manual step before a release.
+name: checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: build/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Install the checking tools
+        run: bash scripts/agent-setup.sh
+      - name: make check
+        run: make -C build check
