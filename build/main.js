@@ -5,7 +5,7 @@
 //  ① 修正 v0.9：查页后重新读位置；不可把屏幕外坐标夹到边缘。tap 返回不代表已发送。
 //  ② 按钮节点握在手里，每次只 refresh（1ms），失效才按 id 重找（~10ms），再不行按名字找。
 //  ③ 启动时预热（找一遍、跑一遍），工作线程常驻，第一次点不再慢。
-let VERSION = "0.32";   // 微信 8.0.81：辅助已开还读不到 → 叫他重开微信（安卓11+）/ 用 8.0.80（安卓10及以下）
+let VERSION = "0.33";   // 测试环境（工单 #6）：名单里的手机多记点击细节、失败马上传、能从终端看和点；别的手机同 0.32
 // 0.30: 日志修复：记表情出现时间/发送失败；没传成的行下次补传；时间带日期；失败行快传
 // 脚本身份：make_dist.py 打包时把整份内容的哈希前 8 位填进下面这行（直接跑源码时是空的，日志显示「源码」）。启动日志和上报都带它。必须在 diagEnv() 之前。
 let BUILD = "";
@@ -20,6 +20,7 @@ let noRead = false, blindTicks = 0, askedHelper = false;   // v0.24：微信窗�
 let accOff = false;   // v0.20：开着但无障碍被关 → 圆上写「权限被关，点我去开」，点圆跳无障碍设置（客户 11-19「点击抢没反应」的一种原因）
 let on = store.get("on", false);   // v0.15：全新安装默认停（灰「停」），客户点「开始」才会发；之后记住上次状态
 let busy = false;
+let remoteSending = null;   // 0.33 远程测试发送那一张 {id, t0, until, lines}：L() 把带它起点的行收进 lines（必须在第一次 L() 之前）
 let ME = android.view.MotionEvent;
 let H = new android.os.Handler(android.os.Looper.getMainLooper());
 let Rect = android.graphics.Rect;
@@ -43,6 +44,7 @@ function stamp() {   // 时:分:秒.毫秒/月-日（时间放前面：服务器
 }
 function L(s) {
   let line = stamp() + " " + s + "\n";
+  if (remoteSending && s.indexOf("起点" + remoteSending.t0 + " ") >= 0) remoteSending.lines.push(s);
   try { files.append(LOG, line); } catch (e) {}
   try {
     let k = /^(启动 v|诊 |已注入|无障碍已连上|不在聊天页|开面板失败|按钮失效|面板没出来|面板未停稳|没找到表情|坐标不安全|无障碍断开|出错|等太久没发|没看到出现|发送失败|还在转圈)/.exec(s);   // 这几种发生后 3 秒内送一次（连点合并）
@@ -69,8 +71,13 @@ function devIdGet() {
   return id;
 }
 // 服务器每台只收 5MB，0.28 记录器把客户的老文件夹占满后一直拒收；加 "g2" 另开一个（老的不删）
+function phoneId() { return devIdGet() + "g2"; }
+// 0.33 测试环境（工单 #6）：只有这里列的手机（服务器上的编号）多记点击细节、失败马上传、有远程线。别的手机和 0.32 一样。
+// 名单只在这里；加一台 = 加一行，要老板点头。87e99dd8722ag2 是 11-21 接收端看到的 9X，装新包后用 info 再核一次。
+let TEST_PHONES = { "87e99dd8722ag2": "荣耀9X 测试机" };
+let testPhone = !!TEST_PHONES[phoneId()];
 function rptBody(lines, kind, lost) {
-  let b = { dev: devIdGet() + "g2", ver: VERSION, build: BUILD, kind: kind, seq: ++rptSeq, lost: lost, log: lines.join("") };
+  let b = { dev: phoneId(), ver: VERSION, build: BUILD, kind: kind, seq: ++rptSeq, lost: lost, log: lines.join("") };
   try { b.model = android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL; b.os = "Android " + android.os.Build.VERSION.RELEASE + "(sdk" + android.os.Build.VERSION.SDK_INT + ") " + android.os.Build.DISPLAY; } catch (e) {}
   try { b.wx = String(context.getPackageManager().getPackageInfo("com.tencent.mm", 0).versionName); } catch (e) { b.wx = "读不到"; }
   try { let c = context.getResources().getConfiguration(); b.font = c.fontScale; b.lang = String(c.locale); b.scr = device.width + "x" + device.height; } catch (e) {}
@@ -94,7 +101,9 @@ function rptStep() {
   let t = Date.now();
   if (t < rptNext) return;
   // 「已注入」每 5 分钟最多快送一次，失败每 60 秒最多一次；启动/诊断 3 秒内送
-  let due = rptWant && t - rptWantAt >= 3000 && !(rptWant === "ok" && t - rptLastOk < 300000) && !(rptWant === "fail" && t - rptLastTry < 60000);
+  // 0.33 测试机：失败行马上传，不等 3 秒、不受 60 秒一次的限制
+  let failNow = testPhone && rptWant === "fail";
+  let due = rptWant && (failNow || t - rptWantAt >= 3000) && !(rptWant === "ok" && t - rptLastOk < 300000) && !(rptWant === "fail" && !testPhone && t - rptLastTry < 60000);
   if (!(due || t - rptLastTry >= 600000 || (rptMore && t - rptLastTry >= 3000))) return;
   let kind = rptWant || "periodic", p = rptPending(), lines = p.lines; rptLastTry = t;
   if (!lines.length) { store.put("rptPos", p.to); rptMore = p.more; rptWant = ""; return; }
@@ -567,7 +576,7 @@ function act(t0, dry) {
 }
 function fin(r, res) {
   let d = (k) => (r[k] ? r[k] - r.t0 : "-");
-  L(res + " 起点" + r.t0 + " 总" + ((r.t5 || now()) - r.t0) + "ms 找按钮" + d("t1") + "(" + r.btn + ") 点按钮" + d("t2") + " 开始动" + d("tm") + " 查页" + d("tc") + " 点表情前" + d("t3") + " 校准" + d("t4") + " 点表情" + d("t5") + " 点在" + r.xy + (r.note ? " " + r.note : "") + (r.tr ? " 轨迹 " + r.tr : ""));
+  L(res + " 起点" + r.t0 + " 总" + ((r.t5 || now()) - r.t0) + "ms 找按钮" + d("t1") + "(" + r.btn + ") 点按钮" + d("t2") + " 开始动" + d("tm") + " 查页" + d("tc") + " 点表情前" + d("t3") + " 校准" + d("t4") + " 点表情" + d("t5") + " 点在" + r.xy + (r.note ? " " + r.note : "") + (r.tr ? " 轨迹 " + r.tr : "") + (testPhone ? " " + wxScreen() : ""));
   busy = false;
   return res;
 }
@@ -598,6 +607,159 @@ threads.start(function () {
     sleep(REFIND_MS);
   }
 });
+// ---- 0.33 远程线（工单 #6，只在 TEST_PHONES 里的手机上开线程）----
+// 服务器上按手机开关（默认关）。关着时 30 秒问一次开没开，开着时 2 秒问一次有没有命令。
+// 只认下面 runRemote 里写死的几种命令；从线上来的只有命令名和数字，绝不当代码跑。
+// 口令放请求头里，不进日志；结果只回我们的服务器。
+let REMOTE_URL = "http://203.0.113.10:8791/yb/remote/";
+let REMOTE_ON_MS = 2000, REMOTE_OFF_MS = 30000, REMOTE_RING = "#1E6BD6";
+let remoteOn = false, remoteNext = 0, remoteErr = "", shotOk = null;   // shotOk：null 还没要过截图权限
+// 微信屏读不读得到：上面每 500ms 那次检查顺手数的节点（n=-1 没看到微信窗口），点的时候不再读屏
+let wxSeen = null;
+function wxScreen() {
+  if (!wxSeen) return "微信屏=没读过";
+  return "微信屏=" + (wxSeen.n < 0 ? "没看到微信" : (wxSeen.n <= 1 ? "空白" : "可读")) + "(" + (now() - wxSeen.at) + "ms前)";
+}
+function remoteFail(why) {   // 同一个错连着出只记一行（开着时每 2 秒问一次，断网会刷屏）
+  if (why !== remoteErr) L("远程 " + why);
+  remoteErr = why;
+}
+function remotePost(path, body) {
+  body.dev = phoneId();
+  return http.postJson(REMOTE_URL + path, body, { headers: { "X-Token": RPT_TK } });
+}
+function remoteTick() {
+  if (remoteSending) remoteSendCheck();
+  if (now() < remoteNext) return;
+  remoteNext = now() + (remoteOn ? REMOTE_ON_MS : REMOTE_OFF_MS);
+  let r = remotePost("poll", { ver: VERSION });
+  if (!r || r.statusCode !== 200) return remoteFail("查询失败 状态=" + (r && r.statusCode));
+  remoteErr = "";
+  let d = r.body.json();
+  if (!!d.on !== remoteOn) {
+    remoteOn = !!d.on;
+    remoteNext = now() + (remoteOn ? REMOTE_ON_MS : REMOTE_OFF_MS);
+    paint();
+    L(remoteOn ? "远程 开" : "远程 关");
+  }
+  if (remoteOn) (d.cmds || []).forEach(runRemote);
+}
+function remoteReply(cmd, id, res) {
+  L("远程 回 " + cmd + (res.ok ? " 成功" : " 失败 " + String(res.out).slice(0, 80)));
+  let r = remotePost("result", { id: id, ok: res.ok, out: res.out, img: res.img || "" });
+  if (!r || r.statusCode !== 200) remoteFail("回结果失败 状态=" + (r && r.statusCode));
+}
+function runRemote(c) {
+  let id = String(c.id || ""), cmd = String(c.cmd || "").slice(0, 20), res;
+  L("远程 收到 " + cmd);
+  try { res = remoteCmd(cmd, c.args || [], id); } catch (e) { res = { ok: false, out: "出错 " + e }; }
+  if (res) remoteReply(cmd, id, res);   // 测试发送要等表情出现，结果之后由 remoteSendCheck 回
+}
+function remoteNums(a, min, max) {   // 只收数字；个数不对或有别的东西 = null
+  if (!Array.isArray(a) || a.length < min || a.length > max) return null;
+  for (let i = 0; i < a.length; i++) if (typeof a[i] !== "number" || !isFinite(a[i])) return null;
+  return a.map(Math.round);
+}
+function remoteSpot(x, y) {   // 远程点的位置能不能点：屏幕外、或在我们的圆和开关上（会替司机发表情/开关）都不点
+  if (x < 0 || y < 0 || x >= device.width || y >= device.height) return "在屏幕外";
+  let tx = w.getX(), ty = w.getY();
+  if (x >= tx && y >= ty && x < tx + w.tile.getWidth() && y < ty + w.tile.getHeight()) return "在一步点的圆上，不点（会发表情）";
+  return "";
+}
+let REMOTE_BAD = { ok: false, out: "参数不对" };
+function remoteCmd(cmd, a, id) {
+  let n, why;
+  if (cmd === "info") return { ok: true, out: remoteInfo() };
+  if (cmd === "logs") {
+    if (!(n = remoteNums(a, 0, 1))) return REMOTE_BAD;
+    let ls = String(files.read(LOG)).split("\n").filter((x) => x);
+    return { ok: true, out: ls.slice(-Math.max(1, Math.min(400, n.length ? n[0] : 80))).join("\n") + "\n" };
+  }
+  if (cmd === "tap") {
+    if (!(n = remoteNums(a, 2, 2))) return REMOTE_BAD;
+    if ((why = remoteSpot(n[0], n[1]))) return { ok: false, out: why };
+    let ok = press(n[0], n[1], 1);
+    return { ok: ok !== false, out: "点了 " + n.join(",") + (touchExplore() ? "（触摸浏览开着：注入的点按只变悬停）" : "") };
+  }
+  if (cmd === "swipe") {
+    if (!(n = remoteNums(a, 4, 5))) return REMOTE_BAD;
+    if ((why = remoteSpot(n[0], n[1]) || remoteSpot(n[2], n[3]))) return { ok: false, out: why };
+    let ms = Math.max(50, Math.min(3000, n.length > 4 ? n[4] : 300));
+    let ok = swipe(n[0], n[1], n[2], n[3], ms);
+    return { ok: ok !== false, out: "划了 " + n.slice(0, 4).join(",") + " " + ms + "ms" };
+  }
+  if (cmd === "shot") return remoteShot();
+  if (cmd === "send-test") return remoteSendTest(id);
+  return { ok: false, out: "不认识的命令 " + cmd + "（只认 info shot logs tap swipe send-test）" };
+}
+function remoteShot() {
+  if (!shotOk) {
+    L("远程 截图 等司机点允许");
+    shotOk = !!images.requestScreenCapture();   // 安卓弹「允许截图」框，这条线程等司机点；点过一次这次运行里都不再问
+    L("远程 截图 允许=" + shotOk);
+    if (!shotOk) return { ok: false, out: "司机没允许截图（下次 shot 再问一次）" };
+  }
+  let img = images.captureScreen();
+  if (!img) return { ok: false, out: "截图失败：captureScreen 返回空" };
+  let small = images.scale(img, 0.5, 0.5);   // 缩一半、jpg 60：一张约 100KB，服务器收得下
+  try { return { ok: true, out: "截图 " + img.getWidth() + "x" + img.getHeight() + " 缩一半", img: images.toBase64(small, "jpg", 60) }; }
+  finally { small.recycle(); }
+}
+// 微信版面猜测（只此一处）：聊天页顶上（窗口上面 15%）的标题文字。按微信 8.0.80 的聊天页写，还没在真机上量过（9X 证明时核）。
+let RE_FILE_HELPER = /^(文件传输助手|File Transfer)$/, TITLE_BAND = 0.15;
+function inFileHelper() {
+  let rs = roots();
+  for (let i = 0; i < rs.length; i++) {
+    let wr = rectOf(rs[i]), band = wr.top + wr.height() * TITLE_BAND, st = [rs[i]], k = 0;
+    while (st.length && k++ < 400) {
+      let n = st.pop();
+      if (RE_FILE_HELPER.test(String(n.getText() || "")) && rectOf(n).top < band) return true;
+      for (let j = 0; j < n.getChildCount(); j++) { let c = n.getChild(j); if (c) st.push(c); }
+    }
+  }
+  return false;
+}
+// 测试发送：只在文件传输助手里、圆开着时，照司机点圆一样排进同一个队列（不另写一套点法），等它出现再回结果
+let REMOTE_SEND_MS = 8000;
+function remoteSendTest(id) {
+  if (!on) return { ok: false, out: "圆是停着的，先点「开始」" };
+  if (busy || remoteSending) return { ok: false, out: "正在发上一张，等一下再试" };
+  if (!inFileHelper()) return { ok: false, out: "现在不在文件传输助手的聊天里，不发（先 tap 进文件传输助手）" };
+  let t0 = now();
+  remoteSending = { id: id, t0: t0, until: t0 + REMOTE_SEND_MS, lines: [] };
+  L("远程 测试发送 起点" + t0);
+  busy = true; Q.offer(t0);
+  return null;
+}
+function remoteSendCheck() {
+  let m = remoteSending, ls = m.lines;
+  let tapped = ls.length > 0 && /^已注入/.test(ls[0]);
+  let seen = ls.some((x) => /^出现 /.test(x)), failed = ls.some((x) => /^(没看到出现|发送失败) /.test(x));
+  let res = null;
+  if (ls.length && !tapped) res = { ok: false, out: ls.join("\n") };   // 没点成：第一行就是原因
+  else if (failed || seen) res = { ok: seen && !failed, out: ls.join("\n") };
+  else if (now() > m.until) res = { ok: false, out: (ls.join("\n") || "没有点击记录") + "\n" + REMOTE_SEND_MS + "ms 内没看到结果" };
+  if (!res) return;
+  remoteSending = null;
+  remoteReply("send-test", m.id, res);
+}
+function remoteInfo() {
+  let wv;
+  try { wv = String(context.getPackageManager().getPackageInfo(MM, 0).versionName); } catch (e) { wv = "读不到 " + e; }
+  return [
+    "版本 " + VERSION + " 脚本=" + (BUILD || "源码") + " 来源=" + SRC,
+    "机型 " + android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL + " Android " + android.os.Build.VERSION.RELEASE + "(sdk" + android.os.Build.VERSION.SDK_INT + ") 微信=" + wv,
+    "圆=" + (on ? "开" : "停") + " 无障碍=" + (svcOk() ? "连着" : "断开") + " " + wxScreen() + " 触摸浏览=" + (touchExplore() ? "开" : "关") + " 辅助=" + (helperOn() ? "已开" : "没开"),
+    "校准=" + (cache ? "有(窗口" + cache.win + ")" : "没有") + " 当前窗口=" + curWin + " 截图权限=" + (shotOk === null ? "还没要" : (shotOk ? "有" : "司机没允许")),
+    "屏=" + device.width + "x" + device.height + " 圆在=" + w.getX() + "," + w.getY() + rptLabel(),
+  ].join("\n");
+}
+if (testPhone) threads.start(function () {
+  while (true) {
+    try { remoteTick(); } catch (e) { remoteFail("出错 " + String(e).slice(0, 120)); }
+    sleep(500);
+  }
+});
 // 后台每 500ms 看一眼：握住的按钮失效（换了聊天）就提前找好，点的时候不用找
 let prepTop = null;
 let offTicks = 0;
@@ -609,8 +771,9 @@ setInterval(() => {   // 无障碍连续 1 秒以上没连上才亮提示（华�
     // v0.24：开着时，微信窗口连续 1.5 秒只有 1 个节点 = 微信没把界面交出来 → 亮「开辅助」，第一次还弹一个说明
     if (on && svcOk()) {
       let rs = roots();
+      wxSeen = { n: rs.length ? countNodes(rs[0], 3) : -1, at: now() };
       if (rs.length) {
-        let nn = countNodes(rs[0], 3);
+        let nn = wxSeen.n;
         if (nn <= 1) {
           if (++blindTicks >= 3 && !noRead) { noRead = true; paint(); L("微信读不到_提示 窗口节点数=" + nn + " 辅助服务=" + (helperOn() ? "已开" : "没开")); askHelper(); }
         } else { blindTicks = 0; if (noRead) { noRead = false; paint(); L("微信已可读_提示撤掉 窗口节点数>=" + nn); } }
@@ -716,14 +879,14 @@ function paint() {
     let preview = !!panel;   // 设置卡开着时，圆预览「开着的样子」
     let lit = on || preview;
     // 停：更淡的灰「停」；开：选的颜色半透明「抢」，字也半透明（客户 11-17「颜色淡一点」）
-    if (lit) box(w.b, fa(look.color, 0.55), fa(INK.charcoal, 0.25), 1, "oval");
-    else box(w.b, fa(INK.paper, 0.55), fa(INK.charcoal, 0.25), 1, "oval");
     w.b.setTextColor(col(lit ? fa(onText(look.color), 0.75) : fa(INK.charcoal, 0.45)));
     let dg = !accOff && on && !preview && now() < diagUntil;   // v0.21：点了找不到表情键 → 圆上红字 6 秒
     let nr = !accOff && noRead && on && !preview;   // v0.24
     let hon = nr && helperOn();   // v0.32：辅助已开还读不到 = 开辅助没用（微信 8.0.81），改叫他重开微信
     let warn = (accOff && on && !preview) || dg || nr;
-    if (warn) box(w.b, fa("#B3261E", 0.8), fa(INK.charcoal, 0.25), 1, "oval");
+    // 0.33：远程线开着时圆外加一道粗蓝圈，司机看得出我们在看（只在测试手机上会开）
+    let fill = warn ? fa("#B3261E", 0.8) : (lit ? fa(look.color, 0.55) : fa(INK.paper, 0.55));
+    box(w.b, fill, remoteOn ? REMOTE_RING : fa(INK.charcoal, 0.25), remoteOn ? 4 : 1, "oval");
     w.b.setTextSize(TV.COMPLEX_UNIT_SP, Math.max(10, Math.round(22 * look.d / 72)));
     if (warn) w.b.setTextColor(col(INK.bone));
     w.b.setText(dg ? diagMsg : (nr ? (hon ? "重开\n微信" : "开\n辅助") : (warn ? "权限\n被关" : (lit ? "抢" : "停"))));

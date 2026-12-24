@@ -13,7 +13,7 @@ function slice(from, to) {
 
 // ---- ③ 时间带日期，且服务器检查脚本按行首认的「时:分:秒.毫秒」和「^\S+ 诊 」不能坏
 function logCtx() {
-  const c = { out: [], LOG: 'log', rptWant: '', rptWantAt: 0, files: { append: (p, s) => c.out.push(s) } };
+  const c = { out: [], LOG: 'log', rptWant: '', rptWantAt: 0, remoteSending: null, files: { append: (p, s) => c.out.push(s) } };
   vm.createContext(c);
   vm.runInContext(slice('function stamp()', '// 这份脚本是 loader') + ';this.L=L;this.stamp=stamp;', c);
   return c;
@@ -54,6 +54,7 @@ function phone(disk) {
     status: 200,
     rptWant: '',
     rptWantAt: 0,
+    testPhone: false, // 0.33：名单外的手机
     rptNext: 0,
     rptOkAt: 0,
     RPT_URL: 'u',

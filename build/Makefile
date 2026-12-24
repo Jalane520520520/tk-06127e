@@ -14,7 +14,7 @@ test:
 
 # 整份脚本跑在假手机上（集成 + 功能测试），main.js 行覆盖低于 95% 就不过
 coverage:
-	node --test --experimental-test-coverage --test-coverage-include=main.js --test-coverage-include=panel_geometry.js --test-coverage-lines=95 --test-coverage-functions=95 test_integration.js test_functional.js
+	node --test --experimental-test-coverage --test-coverage-include=main.js --test-coverage-include=panel_geometry.js --test-coverage-lines=95 --test-coverage-functions=95 test_integration.js test_functional.js test_remote.js
 
 lint:
 	node lint.js
