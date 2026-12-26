@@ -611,7 +611,7 @@ threads.start(function () {
 // 服务器上按手机开关（默认关）。关着时 30 秒问一次开没开，开着时 2 秒问一次有没有命令。
 // 只认下面 runRemote 里写死的几种命令；从线上来的只有命令名和数字，绝不当代码跑。
 // 口令放请求头里，不进日志；结果只回我们的服务器。
-let REMOTE_URL = "http://203.0.113.10:8791/yb/remote/";
+let REMOTE_URL = RPT_URL.replace(/report$/, "remote/");   // 同一台日志服务器
 let REMOTE_ON_MS = 2000, REMOTE_OFF_MS = 30000, REMOTE_RING = "#1E6BD6";
 let remoteOn = false, remoteNext = 0, remoteErr = "", shotOk = null;   // shotOk：null 还没要过截图权限
 // 微信屏读不读得到：上面每 500ms 那次检查顺手数的节点（n=-1 没看到微信窗口），点的时候不再读屏

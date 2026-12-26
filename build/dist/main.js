@@ -8,7 +8,7 @@
 let VERSION = "0.33";   // 测试环境（工单 #6）：名单里的手机多记点击细节、失败马上传、能从终端看和点；别的手机同 0.32
 // 0.30: 日志修复：记表情出现时间/发送失败；没传成的行下次补传；时间带日期；失败行快传
 // 脚本身份：make_dist.py 打包时把整份内容的哈希前 8 位填进下面这行（直接跑源码时是空的，日志显示「源码」）。启动日志和上报都带它。必须在 diagEnv() 之前。
-let BUILD = "06ba0a68";
+let BUILD = "c9367c8d";
 let Geometry = (function () { let module = { exports: {} };
 // Pure geometry, shared by the phone script and Node regression tests.
 // top: emoji/keyboard button's current top; previousTop: its top one poll earlier.
@@ -637,7 +637,7 @@ threads.start(function () {
 // 服务器上按手机开关（默认关）。关着时 30 秒问一次开没开，开着时 2 秒问一次有没有命令。
 // 只认下面 runRemote 里写死的几种命令；从线上来的只有命令名和数字，绝不当代码跑。
 // 口令放请求头里，不进日志；结果只回我们的服务器。
-let REMOTE_URL = "http://203.0.113.10:8791/yb/remote/";
+let REMOTE_URL = RPT_URL.replace(/report$/, "remote/");   // 同一台日志服务器
 let REMOTE_ON_MS = 2000, REMOTE_OFF_MS = 30000, REMOTE_RING = "#1E6BD6";
 let remoteOn = false, remoteNext = 0, remoteErr = "", shotOk = null;   // shotOk：null 还没要过截图权限
 // 微信屏读不读得到：上面每 500ms 那次检查顺手数的节点（n=-1 没看到微信窗口），点的时候不再读屏
