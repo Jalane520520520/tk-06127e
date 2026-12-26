@@ -4,10 +4,10 @@ import summarize_routes as sr
 
 LOG = """\
 12:00:01 block blocked=true why=微信窗口节点数=1
-trial route=image n=1 sent=1 fail=- shot=40 find_btn=30 tap_btn=5 panel=300 shot2=42 find_sticker=28 tap_sticker=4
-trial route=image n=2 sent=1 fail=- shot=44 find_btn=34 tap_btn=5 panel=300 shot2=40 find_sticker=30 tap_sticker=6
-trial route=image n=3 sent=0 fail=find_sticker_没找到 shot=46 find_btn=32 tap_btn=5 panel=300 shot2=41 find_sticker=29
-trial route=fixed n=1 sent=1 fail=- tap_btn=5 panel=300 tap_sticker=5
+12:00:05 trial route=image n=1 sent=1 fail=- shot=40 find_sticker_open=28 find_btn=30 tap_btn=5 panel=342 tap_sticker=4
+12:00:10 trial route=image n=2 sent=1 fail=- shot=44 find_sticker_open=30 find_btn=34 tap_btn=5 panel=340 tap_sticker=6
+12:00:15 trial route=image n=3 sent=0 fail=panel_800ms内截图里没认出车牌表情 shot=46 find_sticker_open=29 find_btn=32 tap_btn=5 panel=800
+12:01:05 trial route=fixed n=1 sent=1 fail=- plan=0 tap_btn=5 panel=300 tap_sticker=5
 """
 
 r = sr.summarize(LOG)
@@ -16,7 +16,7 @@ assert r["image"]["median"]["shot"] == 44
 assert r["image"]["median"]["tap_sticker"] == 5
 # 发成的那几次，从点圆到点下表情的总时间中位（不算没发成的）
 assert r["image"]["median_total"] == 454, r["image"]["median_total"]
-assert r["image"]["first_fail"] == "第3次 find_sticker_没找到"
+assert r["image"]["first_fail"] == "第3次 panel_800ms内截图里没认出车牌表情"
 assert r["fixed"]["first_fail"] == "-"
 assert r["fixed"]["median_total"] == 310
 assert sr.block_line(LOG) == "block blocked=true why=微信窗口节点数=1"

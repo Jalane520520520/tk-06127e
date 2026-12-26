@@ -12,6 +12,8 @@ CLIENT_030_MS = 225  # 客户 0.30 上点圆到表情的中位（任务单给的
 
 def trials(log):
     for line in log.splitlines():
+        # phone_common.log puts "HH:MM:SS " in front of every line
+        line = re.sub(r"^\d\d:\d\d:\d\d ", "", line)
         if not line.startswith("trial "):
             continue
         kv = dict(re.findall(r"(\S+)=(\S+)", line))
