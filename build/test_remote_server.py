@@ -122,6 +122,22 @@ class Server(unittest.TestCase):
         ]:
             self.assertEqual(self.cmd(c, *args)[0], 200, (c, args))
 
+    def test_bad_request_says_why(self):
+        def raw_post(data):
+            req = urllib.request.Request(
+                self.base + "/yb/remote/poll", data=data, method="POST"
+            )
+            req.add_header("X-Token", PHONE_TK)
+            try:
+                urllib.request.urlopen(req, timeout=5)
+            except urllib.error.HTTPError as e:
+                with e:
+                    return e.code, json.loads(e.read())["err"]
+
+        self.assertEqual(raw_post(b"{not json"), (400, "不是 JSON"))
+        self.assertEqual(raw_post(b"[1]"), (400, "不是 JSON 对象"))
+        self.assertEqual(raw_post(b'{"dev":"../x"}'), (400, "dev 不对"))
+
     def test_phone_token_cannot_drive_the_phone(self):
         # 手机口令写在公开脚本里，谁都能看到：它不能开线、排命令、看结果
         self.assertEqual(

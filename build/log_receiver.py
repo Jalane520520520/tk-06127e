@@ -133,12 +133,13 @@ class H(BaseHTTPRequestHandler):
             return None
         try:
             d = json.loads(self.rfile.read(n).decode("utf-8"))
-            if not DEV_RE.match(str(d.get("dev", ""))):
-                raise ValueError("dev")
-            return d
-        except Exception:
-            self._send(400, '{"ok":false,"err":"bad"}')
-            return None
+        except ValueError:  # UnicodeDecodeError 和 JSONDecodeError 都是 ValueError
+            return self._json(400, {"ok": False, "err": "不是 JSON"})
+        if not isinstance(d, dict):
+            return self._json(400, {"ok": False, "err": "不是 JSON 对象"})
+        if not DEV_RE.match(str(d.get("dev", ""))):
+            return self._json(400, {"ok": False, "err": "dev 不对"})
+        return d
 
     def _json(self, code, d):
         self._send(code, json.dumps(d, ensure_ascii=False))
