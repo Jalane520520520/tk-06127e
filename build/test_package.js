@@ -45,6 +45,18 @@ const r2 = pack(bad, path.join(tmp, 'bad_out'));
 assert.notEqual(r2.status, 0);
 assert.ok(!fs.existsSync(path.join(tmp, 'bad_out', 'main.js')));
 
+// 3b 写不出包（文件系统出错）：也只说一行，上次的包一个都不留
+const good = path.join(tmp, 'good.json');
+fs.writeFileSync(good, JSON.stringify({ url: FAKE_URL, token: FAKE_TOKEN }));
+const jammed = path.join(tmp, 'jammed');
+fs.mkdirSync(path.join(jammed, 'main.js'), { recursive: true });
+fs.writeFileSync(path.join(jammed, 'main.js', 'x'), '');
+fs.writeFileSync(path.join(jammed, 'loader.js'), 'old loader');
+const r4 = pack(good, jammed);
+assert.notEqual(r4.status, 0);
+assert.equal((r4.stdout + r4.stderr).trim().split('\n').length, 1, '只说一行：' + r4.stderr);
+assert.ok(!fs.existsSync(path.join(jammed, 'loader.js')), '出错时不该留下上次的 loader.js');
+
 // 4 有本地文件：填进去，其余和 dist 逐字一样，BUILD 不变
 const config = path.join(tmp, 'report.local.json');
 fs.writeFileSync(config, JSON.stringify({ url: FAKE_URL, token: FAKE_TOKEN }));

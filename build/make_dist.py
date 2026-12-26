@@ -74,16 +74,17 @@ def read_report_config(path):
 
 def package(config=REPORT_CONFIG, out_dir=PKG):
     """dist/main.js 填上地址和口令 → out_dir/main.js，loader.js 一起放（APK 打包目录要它）。
-    读不到配置就不出包，连上次留下的也删掉，免得拿旧包当新包。"""
+    先删上次留下的包：不论哪一步出错，都不会剩一份旧包被当成新包打进 APK。"""
     targets = [out_dir / "main.js", out_dir / "loader.js"]
-    try:
-        url, token = read_report_config(config)
-    except ValueError:
-        for t in targets:
+    for t in targets:
+        try:
             t.unlink(missing_ok=True)
-        raise
+        except OSError:
+            pass  # 删不掉的（比如被目录占着）下面写包时同样会失败，在那里报一行
+    url, token = read_report_config(config)
     src = (here / "dist" / "main.js").read_text()
-    assert src.count(BLANK_REPORT) == 1, "dist/main.js 里要有且只有一行 " + BLANK_REPORT
+    if src.count(BLANK_REPORT) != 1:
+        raise ValueError("dist/main.js 里要有且只有一行 " + BLANK_REPORT)
     out = src.replace(BLANK_REPORT, report_line(url, token), 1)
     out_dir.mkdir(parents=True, exist_ok=True)
     targets[0].write_text(out)
@@ -91,22 +92,21 @@ def package(config=REPORT_CONFIG, out_dir=PKG):
     return out
 
 
-def package_main(argv):
+def package_main(args):
     import argparse
 
     ap = argparse.ArgumentParser(prog="make_dist.py --package")
     ap.add_argument("--config", type=Path, default=REPORT_CONFIG)
     ap.add_argument("--out", type=Path, default=PKG)
-    a = ap.parse_args(argv[1:])
-    config, out_dir = a.config, a.out
+    a = ap.parse_args(args)
     try:
-        out = package(config, out_dir)
-    except ValueError as e:
+        out = package(a.config, a.out)
+    except (ValueError, OSError) as e:
         print("不出包：%s" % e, file=sys.stderr)
         return 1
     v = re.search(r'\bVERSION\s*=\s*"([^"]+)"', out).group(1)
     b = re.search(r'^let BUILD = "([0-9a-f]{8})";$', out, re.M).group(1)
-    print(v, b, out_dir / "main.js", hashlib.sha256(out.encode()).hexdigest())
+    print(v, b, a.out / "main.js", hashlib.sha256(out.encode()).hexdigest())
     return 0
 
 
@@ -125,5 +125,5 @@ def main():
 
 if __name__ == "__main__":
     if sys.argv[1:2] == ["--package"]:
-        sys.exit(package_main(sys.argv[1:]))
+        sys.exit(package_main(sys.argv[2:]))
     main()
