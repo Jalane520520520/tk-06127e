@@ -12,6 +12,8 @@ from pathlib import Path
 
 HERE = Path(__file__).parent
 sys.path.insert(0, str(HERE))
+import make_dist  # noqa: E402  上面一行让它从 build/ 找到
+
 CERT = "85ac2e32c2cc0c1f88b43519153ae1a4b7d24d5e45b3f8e8f572a4fe3ebecb2d"
 BT = "/opt/homebrew/share/android-commandlinetools/build-tools/36.1.0"
 fails = []
@@ -69,11 +71,9 @@ ok(
     is not None,
 )
 ok("上报字段 build=BUILD", re.search(r"build: BUILD\b", dist) is not None)
-ok("dist 里上报地址和口令是空的", dist.count('let RPT_URL = "", RPT_TK = "";') == 1)
+ok("dist 里上报地址和口令是空的", dist.count(make_dist.BLANK_REPORT) == 1)
 
 # 4 dist 不是过期的（和 main.js + panel_geometry.js 现合成的一样，只差 BUILD 那行）
-import make_dist
-
 fresh = make_dist.render()
 if m:
     ok(
@@ -96,7 +96,9 @@ if len(sys.argv) > 1:
     z = zipfile.ZipFile(apk)
     # APK 里的是 make_dist.py --package 填过地址和口令的：把那一行换回空的，其余应和 dist 逐字一样
     amain = z.read("assets/project/main.js").decode()
-    filled = re.search(r'^let RPT_URL = "[^"]+", RPT_TK = "[^"]+";', amain, re.M)
+    filled = re.search(
+        r'^let RPT_URL = "(?:[^"\\]|\\.)+", RPT_TK = "(?:[^"\\]|\\.)+";', amain, re.M
+    )
     ok("APK 内置 main.js 填了上报地址和口令", bool(filled))
     ok(
         "APK 内置 main.js = dist（除地址口令那一行）",
