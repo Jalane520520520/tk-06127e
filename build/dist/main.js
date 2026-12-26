@@ -8,7 +8,7 @@
 let VERSION = "0.32";   // 微信 8.0.81：辅助已开还读不到 → 叫他重开微信（安卓11+）/ 用 8.0.80（安卓10及以下）
 // 0.30: 日志修复：记表情出现时间/发送失败；没传成的行下次补传；时间带日期；失败行快传
 // 脚本身份：make_dist.py 打包时把整份内容的哈希前 8 位填进下面这行（直接跑源码时是空的，日志显示「源码」）。启动日志和上报都带它。必须在 diagEnv() 之前。
-let BUILD = "792f1254";
+let BUILD = "57ea6d4c";
 let Geometry = (function () { let module = { exports: {} };
 // Pure geometry, shared by the phone script and Node regression tests.
 // top: emoji/keyboard button's current top; previousTop: its top one poll earlier.
