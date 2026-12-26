@@ -93,6 +93,7 @@ function phone() {
     },
     byDesc: () => null,
     Geometry: { target: () => null },
+    testPhone: false, // 0.33：名单外的手机
   };
   vm.createContext(ctx);
   vm.runInContext(part + '\n;this.api = { act, markReady, checkWin, getBtn, takeTap, opened(t) { panelOpenedAt = t; }, get ready() { return ready; } };', ctx);
