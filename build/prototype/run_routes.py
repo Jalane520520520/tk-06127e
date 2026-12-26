@@ -6,6 +6,7 @@
 """
 
 import json
+import os
 import re
 import subprocess
 import sys
@@ -14,7 +15,7 @@ from pathlib import Path
 
 import summarize_routes
 
-S = "TEST_DEVICE_SERIAL"
+S = os.environ.get("YBD_SERIAL", "TEST_DEVICE_SERIAL")  # 荣耀 9X，和 precheck.py 一样
 AUTOX_RUN = [
     "am",
     "start",
