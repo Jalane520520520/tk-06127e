@@ -5,7 +5,7 @@
 //  ① 修正 v0.9：查页后重新读位置；不可把屏幕外坐标夹到边缘。tap 返回不代表已发送。
 //  ② 按钮节点握在手里，每次只 refresh（1ms），失效才按 id 重找（~10ms），再不行按名字找。
 //  ③ 启动时预热（找一遍、跑一遍），工作线程常驻，第一次点不再慢。
-let VERSION = "0.33";   // 测试环境（工单 #6）：名单里的手机多记点击细节、失败马上传、能从终端看和点；别的手机同 0.32
+let VERSION = "0.33";   // 0.31 + 测试环境（工单 #6、#12）：名单里的手机多记点击细节、失败马上传、有远程线；别的手机同 0.31（0.32 撤掉）
 // 0.30: 日志修复：记表情出现时间/发送失败；没传成的行下次补传；时间带日期；失败行快传
 // 脚本身份：make_dist.py 打包时把整份内容的哈希前 8 位填进下面这行（直接跑源码时是空的，日志显示「源码」）。启动日志和上报都带它。必须在 diagEnv() 之前。
 let BUILD = "";
@@ -72,9 +72,9 @@ function devIdGet() {
 }
 // 服务器每台只收 5MB，0.28 记录器把客户的老文件夹占满后一直拒收；加 "g2" 另开一个（老的不删）
 function phoneId() { return devIdGet() + "g2"; }
-// 0.33 测试环境（工单 #6）：只有这里列的手机（服务器上的编号）多记点击细节、失败马上传、有远程线。别的手机和 0.32 一样。
-// 名单只在这里；加一台 = 加一行，要老板点头。87e99dd8722ag2 是 11-21 接收端看到的 9X，装新包后用 info 再核一次。
-let TEST_PHONES = { "87e99dd8722ag2": "荣耀9X 测试机" };
+// 0.33 测试环境（工单 #6）：只有这里列的手机（服务器上的编号）多记点击细节、失败马上传、有远程线。别的手机和 0.31 一样。
+// 名单只在这里；加一台 = 加一行，要老板点头。9X（HUAWEI HLK-AL00，安卓10）12-05 起上报编号是 c97b0bc3a0aag2。
+let TEST_PHONES = { "c97b0bc3a0aag2": "荣耀9X" };
 let testPhone = !!TEST_PHONES[phoneId()];
 function rptBody(lines, kind, lost) {
   let b = { dev: phoneId(), ver: VERSION, build: BUILD, kind: kind, seq: ++rptSeq, lost: lost, log: lines.join("") };
@@ -387,31 +387,11 @@ function getBtn(r, cheap) {
 let caches = store.get("cache3", {});    // v0.27：{"窗口上沿,下沿": 那个窗口的校准}，最多 8 个
 let cache = store.get("cache2", null);   // 当前窗口那份 {x, dy, cTop, cBot, win}
 if (cache && cache.win && !caches[cache.win]) caches[cache.win] = cache;   // 从 0.25 升级：旧的那份不丢
-// v0.32（微信 8.0.81，evidence/verify/wechat_8081_1222/结果.md）：系统触摸浏览开着时（微信靠它才交出界面），
-// 注入的点按只变成「悬停」，点不到（9X 安卓10 实测 3/3）；无障碍点击照样能发（9X 21:55 发出 1 张）。
-// 所以触摸浏览开着就点那个位置上可点的微信格子（无障碍点击），关着照旧注入点按。
+// 远程线（只在 TEST_PHONES 的手机上）回报系统触摸浏览开没开：开着时注入的点按只变悬停（9X 12-22 实测 3/3 没点到）。
+// 只读来看，不改点法：0.32 那套改用无障碍点击的做法已撤掉（工单 #12，客户手机还是 0.31）。
 let a11yMgr = null;
 function touchExplore() {
   try { if (!a11yMgr) a11yMgr = context.getSystemService("accessibility"); return !!(a11yMgr && a11yMgr.isTouchExplorationEnabled()); } catch (e) { return false; }
-}
-function clickableAt(x, y) {   // 包含这个点的最深一层可点微信格子
-  let best = null, rc = new Rect();
-  function walk(n, d) {
-    if (!n || d > 40) return;
-    n.getBoundsInScreen(rc);
-    if (x < rc.left || x >= rc.right || y < rc.top || y >= rc.bottom) return;
-    if (n.isClickable()) best = n;
-    for (let i = 0; i < n.getChildCount(); i++) walk(n.getChild(i), d + 1);
-  }
-  let rs = roots();
-  for (let i = 0; i < rs.length; i++) walk(rs[i], 0);
-  return best;
-}
-function tapAt(x, y) {
-  if (!touchExplore()) return press(x, y, 1);
-  let n = clickableAt(x, y);
-  if (!n) { L("触摸浏览开着_这里没有可点的格子 " + x + "," + y); return false; }
-  return n.performAction(16);
 }
 let OPEN_MODE = store.get("openMode", "acc");   // "acc" = 无障碍点击, "press" = 手势点按
 let heldManage = null;
@@ -488,7 +468,7 @@ function act(t0, dry) {
     if (!dry && ready && now() - ready.at < READY_MS && ready.btn === held) {
       let was = ready;
       expectAppear(t0);
-      let ok = tapAt(was.x, was.y);
+      let ok = press(was.x, was.y, 1);
       r.t5 = now();
       r.btn = "先点"; r.xy = was.x + "," + was.y + " 先点后查";
       let why;
@@ -517,11 +497,10 @@ function act(t0, dry) {
     if (RE_STICKER_BTN.test(desc(b))) {
       // 面板没开：点开它，然后盯着按钮往上走；表情一露出来就点
       // 开面板方式：按「面板真开始动」诊断后选定（store openMode），默认无障碍点击
-      if (OPEN_MODE === "press" && !touchExplore()) press(br.centerX(), br.centerY(), 1);
+      if (OPEN_MODE === "press") press(br.centerX(), br.centerY(), 1);
       else if (!b.performAction(16)) return fin(r, "开面板失败");
       r.t2 = now();
       let last = null, moved = false, checked = null, settledAt = now();
-      let teNow = touchExplore();
       let bottom = winBot;
       while (now() - r.t2 < 800) {
         // 查页放在面板动起来之前的空档里做（约 70ms 空闲）；动起来后不再阻塞
@@ -534,8 +513,7 @@ function act(t0, dry) {
         let t = rectOf(b).top;
         if (last !== null && t !== last) { if (!moved) r.tm = now(); settledAt = now(); }
         if (t < top0 - 50) { if (!moved && !r.tm) r.tm = now(); moved = true; }
-        // v0.32：触摸浏览开着时是无障碍点击，按「现在那个位置上的格子」点；面板还在滑，格子位置跟不上（9X 22:03 第一下没发出），所以等停稳再点
-        if (moved && cache && checked && last !== null && !teNow) {
+        if (moved && cache && checked && last !== null) {
           let p = Geometry.target(t, last, cache, bottom, winBot < device.height - 200 ? 120 : 24);   // 窗口底下是分屏分隔条（上半屏）：点位离底边 120，贴着 24 会点在格子边上落空
           if (p) { x = p.x; y = p.y; r.how = "新位置@" + t; break; }
         }
@@ -556,7 +534,7 @@ function act(t0, dry) {
         if (!calibrate(btop)) {   // 不在「添加的表情」页：点那个标签再找一次
           let tab = byId("tab", RE_CUSTOM_TAB) || byDesc("tab", RE_CUSTOM_TAB);
           if (!tab) return fin(r, "没找到表情");
-          let tr = rectOf(tab); tapAt(tr.centerX(), tr.centerY()); sleep(250); r.note = (r.note || "") + " 切到添加表情页";
+          let tr = rectOf(tab); press(tr.centerX(), tr.centerY(), 1); sleep(250); r.note = (r.note || "") + " 切到添加表情页";
           if (!calibrate(rectOf(b).top)) return fin(r, "没找到表情");
           btop = rectOf(b).top;
         }
@@ -566,7 +544,7 @@ function act(t0, dry) {
     }
     if (y < winTop || y > winBot - 24) return fin(r, "坐标不安全，没点");
     expectAppear(t0);
-    let ok = tapAt(x, y);
+    let ok = press(x, y, 1);
     r.t5 = now();
     if (r.t2) panelOpenedAt = r.t5;
     if (ok === false) r.note = (r.note || "") + " press返回false";
@@ -882,18 +860,17 @@ function paint() {
     w.b.setTextColor(col(lit ? fa(onText(look.color), 0.75) : fa(INK.charcoal, 0.45)));
     let dg = !accOff && on && !preview && now() < diagUntil;   // v0.21：点了找不到表情键 → 圆上红字 6 秒
     let nr = !accOff && noRead && on && !preview;   // v0.24
-    let hon = nr && helperOn();   // v0.32：辅助已开还读不到 = 开辅助没用（微信 8.0.81），改叫他重开微信
     let warn = (accOff && on && !preview) || dg || nr;
     // 0.33：远程线开着时圆外加一道粗蓝圈，司机看得出我们在看（只在测试手机上会开）
     let fill = warn ? fa("#B3261E", 0.8) : (lit ? fa(look.color, 0.55) : fa(INK.paper, 0.55));
     box(w.b, fill, remoteOn ? REMOTE_RING : fa(INK.charcoal, 0.25), remoteOn ? 4 : 1, "oval");
     w.b.setTextSize(TV.COMPLEX_UNIT_SP, Math.max(10, Math.round(22 * look.d / 72)));
     if (warn) w.b.setTextColor(col(INK.bone));
-    w.b.setText(dg ? diagMsg : (nr ? (hon ? "重开\n微信" : "开\n辅助") : (warn ? "权限\n被关" : (lit ? "抢" : "停"))));
+    w.b.setText(dg ? diagMsg : (nr ? "开\n辅助" : (warn ? "权限\n被关" : (lit ? "抢" : "停"))));
     let blackTheme = look.color === "#1C1B17";
     box(w.s, fa(blackTheme ? INK.paper : INK.charcoal, 0.5), null, 0, "pill", 14);   // 选黑时开关换纸色，免得和圆连成一片
     w.s.setTextColor(col(fa(blackTheme ? INK.charcoal : INK.bone, 0.85)));
-    w.s.setText(on ? (hon ? "点圆看说明" : ((accOff || nr) ? "点圆去开" : "■ 停止")) : "▶ 开始");
+    w.s.setText(on ? ((accOff || nr) ? "点圆去开" : "■ 停止") : "▶ 开始");
     box(w.v, fa(INK.bone, 0.45), null, 0, "pill", 12);
     w.v.setTextColor(col(fa(INK.charcoal, 0.6)));
     w.v.setVisibility(on || preview ? GONE : VISIBLE);           // 「设置」只在停着时有（开着时不会误碰）
@@ -912,26 +889,14 @@ function openAccSettings() {
   } catch (e) { L("打不开无障碍设置 " + e); }
 }
 // v0.24：第一次读不到时弹一次说明（每次启动最多一次）。不拦截点击，只告诉他还差哪一个开关。
-// v0.32（微信 8.0.81，evidence/verify/wechat_8081_1222/结果.md）：辅助已经开着还读不到，再叫他开辅助没用——
-//   安卓11+：辅助开了触摸浏览，微信要重开才认；安卓10及以下：辅助不开触摸浏览（没有直通区，单击会失灵），只能用 8.0.80。
-//   这种情况点圆再弹一次说明（again=true），不进设置。
-function askHelper(again) {
-  if (askedHelper && !again) return;
+function askHelper() {
+  if (askedHelper) return;
   askedHelper = true;
-  let hon = helperOn(), oldOs = android.os.Build.VERSION.SDK_INT < 30;
   threads.start(function () {
     try {
-      if (!hon) {
-        let go = dialogs.confirm("还差一步", "微信不肯把聊天界面交给「一步点」。\n请在无障碍里再打开「一步点辅助」，打开后回到微信再点「抢」。\n（要「一步点」和「一步点辅助」两个开关都开着）");
-        L("提示弹窗 去开=" + go);
-        if (go) openAccSettings();
-      } else if (oldOs) {
-        dialogs.confirm("微信版本太新", "这台手机是安卓10或更低，微信 8.0.81 起不让「一步点」读聊天界面。\n请用微信 8.0.80，并关掉微信自动更新。");
-        L("提示弹窗 微信版本太新 安卓" + android.os.Build.VERSION.RELEASE);
-      } else {
-        dialogs.confirm("重开微信", "「一步点辅助」已经开着，微信还没认到。\n请把微信从最近任务里划掉，再打开微信，回到群里再点「抢」。");
-        L("提示弹窗 重开微信");
-      }
+      let go = dialogs.confirm("还差一步", "微信不肯把聊天界面交给「一步点」。\n请在无障碍里再打开「一步点辅助」，打开后回到微信再点「抢」。\n（要「一步点」和「一步点辅助」两个开关都开着）");
+      L("提示弹窗 去开=" + go);
+      if (go) openAccSettings();
     } catch (e) { L("提示弹窗失败 " + e); }
   });
 }
@@ -949,9 +914,8 @@ w.b.setOnTouchListener(function (v, e) {
       if (accOff) openAccSettings(); else { accOff = true; paint(); L("权限被关_提示 无障碍没开，0张发出"); }
       return true;
     }
-    if (on && noRead) {   // v0.24；v0.32 辅助已开时只再弹说明
-      if (helperOn()) { L("微信读不到_辅助已开_点圆看说明"); askHelper(true); }
-      else { L("微信读不到_点圆去无障碍设置"); openAccSettings(); }
+    if (on && noRead) {   // v0.24
+      L("微信读不到_点圆去无障碍设置"); openAccSettings();
       return true;
     }
     downX = e.getRawX(); downY = e.getRawY(); wx = w.getX(); wy = w.getY(); dragged = false;

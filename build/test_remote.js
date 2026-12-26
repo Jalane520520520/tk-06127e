@@ -1,11 +1,11 @@
-// 测试环境 + 远程线（工单 #6）：只有名单里的手机多记、快传、能从终端看和点；别的手机和 0.32 一样。
+// 测试环境 + 远程线（工单 #6）：只有名单里的手机多记、快传、能从终端看和点；别的手机和 0.31 一样。
 // 整份 main.js 跑在假手机上；服务器那头是假手机里的 remoteServer（开关、命令队列、收结果）。
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { createPhone } = require('./fake_phone.js');
 
-const TEST_ID = '87e99dd8722a'; // 名单里的 9X（main.js TEST_PHONES 里是加了 g2 的 87e99dd8722ag2）
+const TEST_ID = 'c97b0bc3a0aa'; // 名单里的 9X（main.js TEST_PHONES 里是加了 g2 的 c97b0bc3a0aag2）
 const testPhone = () => createPhone({ disk: { files: {}, kv: { devId: JSON.stringify(TEST_ID) } } });
 
 test('名单外的手机：从不连远程线，圆上没有标记', () => {
@@ -14,6 +14,13 @@ test('名单外的手机：从不连远程线，圆上没有标记', () => {
   p.run(60000);
   assert.deepEqual(p.s.remote.polls, []);
   assert.equal(p.circle(), '抢');
+});
+
+test('9X 换编号前的旧编号（87e99dd8722ag2）不再在名单里：不连远程线', () => {
+  const p = createPhone({ disk: { files: {}, kv: { devId: JSON.stringify('87e99dd8722a') } } }).start();
+  p.s.remote.on = true;
+  p.run(60000);
+  assert.deepEqual(p.s.remote.polls, []);
 });
 
 test('名单里的手机：远程线默认关、30 秒问一次；服务器打开后每 2 秒问一次，圆上有蓝圈', () => {
@@ -203,7 +210,7 @@ test('测试机每下点击的日志：每一步的毫秒数、微信屏可读�
   assert.match(p.log(), /起点\d+ 总\d+ms .* 微信屏=空白\(\d+ms前\)/);
 });
 
-test('名单外的手机：点击日志和 0.32 一样，不加微信屏', () => {
+test('名单外的手机：点击日志和 0.31 一样，不加微信屏', () => {
   const p = createPhone().start();
   p.user.tapCircle();
   p.run(3000);
