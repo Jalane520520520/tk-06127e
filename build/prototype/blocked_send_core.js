@@ -25,8 +25,8 @@ function tapPoint(match, size) {
 // 连点器式：saved = 记下的 {w, h, btn, sticker}；screen = 现在的 {w, h}。
 // 这条路点的时候看不到屏，所以屏幕大小一变（横屏、分屏）就不点，免得点到别的表情。
 function fixedPlan(saved, screen) {
-  if (!saved || !saved.btn || !saved.sticker) return { refuse: '还没记位置：先点「记位置」' };
-  if (saved.w !== screen.w || saved.h !== screen.h) return { refuse: '屏幕变了：重新「记位置」' };
+  if (!saved || !saved.btn || !saved.sticker) return { refuse: '还没记位置：先运行 setup_positions.js' };
+  if (saved.w !== screen.w || saved.h !== screen.h) return { refuse: '屏幕变了：重新运行 setup_positions.js' };
   return { btn: saved.btn, sticker: saved.sticker };
 }
 

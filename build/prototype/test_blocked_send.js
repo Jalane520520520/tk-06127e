@@ -15,9 +15,9 @@ assert.equal(core.tapPoint(null, { w: 60, h: 80 }), null);
 const saved = { w: 1080, h: 2340, btn: { x: 980, y: 2250 }, sticker: { x: 410, y: 1830 } };
 assert.deepEqual(core.fixedPlan(saved, { w: 1080, h: 2340 }), { btn: { x: 980, y: 2250 }, sticker: { x: 410, y: 1830 } });
 // Nothing saved yet: tell the driver to set it up, tap nothing.
-assert.deepEqual(core.fixedPlan(null, { w: 1080, h: 2340 }), { refuse: '还没记位置：先点「记位置」' });
+assert.deepEqual(core.fixedPlan(null, { w: 1080, h: 2340 }), { refuse: '还没记位置：先运行 setup_positions.js' });
 // Screen size changed (turned, split screen): the saved spot may be another sticker, so refuse.
-assert.deepEqual(core.fixedPlan(saved, { w: 2340, h: 1080 }), { refuse: '屏幕变了：重新「记位置」' });
+assert.deepEqual(core.fixedPlan(saved, { w: 2340, h: 1080 }), { refuse: '屏幕变了：重新运行 setup_positions.js' });
 // Sent check without reading WeChat: sampled chat-area colours before and after the tap.
 const still = Array(400).fill(-1);
 const bubble = still.map((c, i) => (i >= 300 ? 0xff95ec69 : c));
