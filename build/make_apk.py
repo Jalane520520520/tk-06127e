@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
 """一步点 APK 一键打包：pkg/（make_dist.py --package 出的：dist + 上报地址口令）→ 测试机 AutoX「Packaged Apps」→ 拉回 build/apk/ → 核对 APK 里的脚本 = pkg。
 
-用法：python3 make_dist.py --package && python3 make_apk.py   （版本号从 pkg/main.js 的 VERSION 读）
+用法：python3 make_apk.py   （自己先做 make_dist.py --package：从 report.local.json 现填 pkg/；版本号从 pkg/main.js 的 VERSION 读）
 每一下都先 dump 屏幕、按文字找元素再点，不用记住的坐标（11-16 缺陷：旧坐标点进了拨号盘）。
 来由：11-16 时间审计——手工点打包表单 188 秒/次，且易点错。
 """
 
 import hashlib, json, os, re, subprocess, sys, tempfile, time, zipfile
 
+import make_dist
+
 HERE = os.path.dirname(os.path.abspath(__file__))
-DIST = os.path.join(HERE, "pkg")  # 不是 dist/：dist 里没有上报地址和口令
+PKG = str(make_dist.PKG)  # 不打 dist/：dist 里没有上报地址和口令
 OUT = os.path.join(HERE, "apk")
 SERIAL = os.environ.get("YBD_SERIAL", "TEST_DEVICE_SERIAL")
 AUTOX = "org.autojs.autoxjs.v6"
@@ -177,9 +179,11 @@ def to_file_list():
 
 
 def main():
-    if not os.path.isfile(os.path.join(DIST, "main.js")):
-        sys.exit("缺少 pkg/main.js：先跑 python3 make_dist.py --package")
-    src = open(os.path.join(DIST, "main.js"), encoding="utf-8").read()
+    # 每次现填：pkg/ 可能是旧 dist 填出来的，拿它打包就是把旧脚本当新版发出去
+    try:
+        src = make_dist.package()
+    except (ValueError, OSError) as e:
+        sys.exit("不出包：%s" % e)
     ver = re.search(r'let VERSION = "([\d.]+)"', src).group(1)
     code = str(int(round(float(ver) * 100)))
     name = f"{APP}_v{ver}.apk"
@@ -187,12 +191,12 @@ def main():
 
     # 1 推 pkg，核对手机上的哈希
     local = {
-        f: sha(open(os.path.join(DIST, f), "rb").read())
+        f: sha(open(os.path.join(PKG, f), "rb").read())
         for f in ("main.js", "loader.js")
     }
     sh("shell", "mkdir", "-p", PH_DIR, PH_PKG)
     for f in local:
-        sh("push", os.path.join(DIST, f), f"{PH_DIR}/{f}")
+        sh("push", os.path.join(PKG, f), f"{PH_DIR}/{f}")
         ph = sh("shell", "sha256sum", f"{PH_DIR}/{f}").split()[0]
         if ph != local[f]:
             die(f"{f} 推到手机后哈希不一致")
