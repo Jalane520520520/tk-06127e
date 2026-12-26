@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""一步点 APK 一键打包：dist/ → 测试机 AutoX「Packaged Apps」→ 拉回 build/apk/ → 核对 APK 里的脚本 = dist。
+"""一步点 APK 一键打包：pkg/（make_dist.py --package 出的：dist + 上报地址口令）→ 测试机 AutoX「Packaged Apps」→ 拉回 build/apk/ → 核对 APK 里的脚本 = pkg。
 
-用法：python3 make_apk.py            （版本号从 dist/main.js 的 VERSION 读）
+用法：python3 make_dist.py --package && python3 make_apk.py   （版本号从 pkg/main.js 的 VERSION 读）
 每一下都先 dump 屏幕、按文字找元素再点，不用记住的坐标（11-16 缺陷：旧坐标点进了拨号盘）。
 来由：11-16 时间审计——手工点打包表单 188 秒/次，且易点错。
 """
@@ -9,7 +9,7 @@
 import hashlib, json, os, re, subprocess, sys, tempfile, time, zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-DIST = os.path.join(HERE, "dist")
+DIST = os.path.join(HERE, "pkg")  # 不是 dist/：dist 里没有上报地址和口令
 OUT = os.path.join(HERE, "apk")
 SERIAL = os.environ.get("YBD_SERIAL", "TEST_DEVICE_SERIAL")
 AUTOX = "org.autojs.autoxjs.v6"
@@ -177,13 +177,15 @@ def to_file_list():
 
 
 def main():
+    if not os.path.isfile(os.path.join(DIST, "main.js")):
+        sys.exit("缺少 pkg/main.js：先跑 python3 make_dist.py --package")
     src = open(os.path.join(DIST, "main.js"), encoding="utf-8").read()
     ver = re.search(r'let VERSION = "([\d.]+)"', src).group(1)
     code = str(int(round(float(ver) * 100)))
     name = f"{APP}_v{ver}.apk"
     log(f"版本 {ver} / {code}")
 
-    # 1 推 dist，核对手机上的哈希
+    # 1 推 pkg，核对手机上的哈希
     local = {
         f: sha(open(os.path.join(DIST, f), "rb").read())
         for f in ("main.js", "loader.js")
@@ -194,7 +196,7 @@ def main():
         ph = sh("shell", "sha256sum", f"{PH_DIR}/{f}").split()[0]
         if ph != local[f]:
             die(f"{f} 推到手机后哈希不一致")
-    log("dist 已推到手机，哈希一致")
+    log("pkg 已推到手机，哈希一致")
     sh("shell", "rm", "-f", f"{PH_PKG}/{name}")
     # 11-17：装好的一步点悬浮方块挡住 AutoX 菜单（More 点到方块上）→ 打包前先关掉它。
     # force-stop 会把它从「已开的无障碍」里删掉，所以先记下，退出时原样放回。
@@ -320,7 +322,7 @@ files.write("/sdcard/Download/ybd_fill.txt",out.join("\\n"));"""
         die("3 分钟内没有出现 Packaged successfully")
     log("AutoX：Packaged successfully")
 
-    # 6 拉回，等大小稳定，核对 APK 里的脚本 = dist
+    # 6 拉回，等大小稳定，核对 APK 里的脚本 = pkg
     os.makedirs(OUT, exist_ok=True)
     dst = os.path.join(OUT, name)
     last = None
@@ -337,7 +339,7 @@ files.write("/sdcard/Download/ybd_fill.txt",out.join("\\n"));"""
     z = zipfile.ZipFile(dst)
     for f in local:
         if sha(z.read(f"assets/project/{f}")) != local[f]:
-            die(f"APK 里的 {f} 和 dist 不一样")
+            die(f"APK 里的 {f} 和 pkg 不一样")
     pj = json.loads(z.read("assets/project/project.json"))
     checks = {"main": "loader.js", "name": APP, "packageName": PKG, "versionName": ver}
     bad = {k: pj.get(k) for k, v in checks.items() if pj.get(k) != v}
@@ -349,7 +351,7 @@ files.write("/sdcard/Download/ybd_fill.txt",out.join("\\n"));"""
     log(f"产物 {dst}")
     print(f"大小 {len(data)} 字节\nsha256 {sha(data)}")
     for f in local:
-        print(f"assets/project/{f} = dist/{f} = {local[f][:16]}")
+        print(f"assets/project/{f} = pkg/{f} = {local[f][:16]}")
     print(
         "project.json",
         json.dumps({k: pj.get(k) for k in checks}, ensure_ascii=False),

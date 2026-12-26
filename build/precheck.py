@@ -7,6 +7,7 @@
 """
 
 import datetime, os, re, sqlite3, subprocess, sys
+from urllib.parse import urlparse
 
 SERIAL = os.environ.get("YBD_SERIAL", "TEST_DEVICE_SERIAL")  # 测试机 荣耀9X HLK-AL00
 APP = "com.yibudian.app"
@@ -16,8 +17,18 @@ MIN_FREE_KB = 1_000_000  # 装 APK 至少 1GB（安卓自己留 ~500MB）
 COOKIES = os.path.expanduser("~/.config/gitee-web/Default/Cookies")
 GITEE_KEY = os.path.expanduser("~/.ssh/gitee_deploy")
 CHINA_KEY = os.path.expanduser("~/.ssh/china_ip")
-CHINA_HOST = "root@203.0.113.10"
 NOTIFY = os.path.expanduser("~/.otterbeam/bin/otar-main")
+
+
+def china_host():
+    """广州服务器就是上报服务器；地址不进仓库，从 report.local.json 的 url 里取。没有就返回 None。"""
+    import make_dist
+
+    try:
+        url, _ = make_dist.read_report_config(make_dist.REPORT_CONFIG)
+    except ValueError:
+        return None
+    return "root@" + urlparse(url).hostname
 
 
 def run(cmd, t=20):
@@ -148,27 +159,38 @@ def checks():
             )
         )
     )
-    rc, out = run(
-        [
-            "ssh",
-            "-i",
-            CHINA_KEY,
-            "-o",
-            "IdentitiesOnly=yes",
-            "-o",
-            "ConnectTimeout=8",
-            "-o",
-            "BatchMode=yes",
-            CHINA_HOST,
-            f"curl -s -o /dev/null -w '%{{http_code}}' https://{FEED_HOST}/ --max-time 8",
-        ],
-        25,
-    )
-    (
-        ok.append("广州服务器可用")
-        if rc == 0
-        else bad.append(("广州服务器连不上：" + out[:60], "我查阿里云控制台/重启 ECS"))
-    )
+    host = china_host()
+    if host is None:
+        bad.append(
+            (
+                "缺少 report.local.json，不知道广州服务器地址",
+                "照 report.example.json 填一份",
+            )
+        )
+    else:
+        rc, out = run(
+            [
+                "ssh",
+                "-i",
+                CHINA_KEY,
+                "-o",
+                "IdentitiesOnly=yes",
+                "-o",
+                "ConnectTimeout=8",
+                "-o",
+                "BatchMode=yes",
+                host,
+                f"curl -s -o /dev/null -w '%{{http_code}}' https://{FEED_HOST}/ --max-time 8",
+            ],
+            25,
+        )
+        (
+            ok.append("广州服务器可用")
+            if rc == 0
+            else bad.append(
+                ("广州服务器连不上：" + out[:60], "我查阿里云控制台/重启 ECS")
+            )
+        )
     return ok, bad
 
 
