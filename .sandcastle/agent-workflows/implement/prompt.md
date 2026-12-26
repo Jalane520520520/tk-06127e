@@ -22,5 +22,9 @@ messages and packaging are for other people: they are not your job.
   request.
 - Leave `.github/` untouched. Publish nothing, send nothing.
 
-Write /tmp/pr-body.md in the voice of the `pr` skill: what the ticket asked
-for, what you built, what you deliberately left out.
+Write /tmp/pr-body.md with the `pr` skill. Read `.agents/skills/pr/SKILL.md`
+first and fill in its template exactly: `## Summary` (one smallest visual:
+diff-sketch, call tree, pseudocode or file tree), `## Evidence` (before and
+after: the test that failed and now passes, with its output), `## Merge Danger`
+(door and blast radius). Use GLOSSARY.md words. No other sections, no
+preamble. The fake-phone vs 9X line goes under Evidence.
