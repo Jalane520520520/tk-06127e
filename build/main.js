@@ -34,7 +34,7 @@ try { console.setGlobalLogConfig({ file: "/sdcard/Download/yibudian_console.log"
 events.on("exit", () => L("脚本退出"));
 // ---- v0.22 版本上报 + 日志回传（计划 v1.8；老板 11-21：设备自己把版本和日志送回来，不再要客户复制粘贴）----
 // 日志同时放内存（文件写失败时也不丢）；独立线程发，超时/失败只记一行，绝不碰点击线程。只传日志行和机型版本，不传截图、聊天、联系人。
-// 口令在公开脚本里，只防乱扫；服务端只收固定字段、限大小、只存日志。
+// 口令跟着发出去的脚本（Gitee、APK）是公开的，只防乱扫；服务端只收固定字段、限大小、只存日志。
 let RPT_URL = "", RPT_TK = "";   // 地址和口令不进仓库：make_dist.py --package 出包时从 report.local.json 填进这一行
 let rptWant = "", rptWantAt = 0, rptOkAt = 0, rptNext = 0, rptSeq = 0;
 function stamp() {   // 时:分:秒.毫秒/月-日（时间放前面：服务器检查脚本按行首认）
