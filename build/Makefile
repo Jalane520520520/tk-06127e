@@ -10,7 +10,7 @@ test:
 	@for t in test_*.js; do node $$t || exit 1; done
 	python3 test_init_order.py
 	python3 test_patch_helper.py
-	cd prototype && node test_blocked_send.js && python3 test_summarize_routes.py
+	cd prototype && node test_blocked_send.js && python3 test_summarize_routes.py && python3 test_run_routes.py
 
 # 整份脚本跑在假手机上（集成 + 功能测试），main.js 行覆盖低于 95% 就不过
 coverage:

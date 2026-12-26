@@ -5,6 +5,8 @@
 点圆用 adb input tap（和手指一样，不开触摸浏览）。
 """
 
+import json
+import re
 import subprocess
 import sys
 import time
@@ -32,7 +34,6 @@ SCRIPTS = [
     "route_fixed.js",
     "setup_positions.js",
 ]
-CIRCLE_CENTER = (40 + 75, 700 + 75)  # circle.js 的 CIRCLE
 TRIES, GAP_S = 10, 5
 
 
@@ -55,6 +56,13 @@ def wait_for(text, deadline):
     raise SystemExit(f"等 {text!r} 超时：看手机屏幕")
 
 
+def circle_center(log, route):
+    """circle.js 在 ready 行写出圆的位置，这里不再抄一份。"""
+    m = re.search(rf"ready route={route} circle=(\{{.*\}})", log)
+    c = json.loads(m.group(1))
+    return c["x"] + c["size"] // 2, c["y"] + c["size"] // 2
+
+
 def main(out):
     out.mkdir(parents=True, exist_ok=True)
     for f in SCRIPTS:
@@ -72,10 +80,13 @@ def main(out):
     for route in ("image", "fixed"):
         adb("shell", *AUTOX_RUN, PH + f"route_{route}.js")
         wait_for(f"ready route={route}", 30)
+        center = circle_center(phone_log(), route)
         time.sleep(2)
         for _ in range(TRIES):
-            adb("shell", "input", "tap", *map(str, CIRCLE_CENTER))
+            adb("shell", "input", "tap", *map(str, center))
             time.sleep(GAP_S)
+            if f"STOP route={route}" in phone_log():
+                break
         adb("shell", "am", "force-stop", "org.autojs.autoxjs.v6")
         time.sleep(2)
     adb("pull", PH, str(out / "phone"))
