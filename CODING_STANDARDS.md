@@ -10,8 +10,8 @@ is not in `make -C build check` yet, and `build/main.js` is already over it.
 Until the check is wired in, do not fail a change for size; "Splitting big
 files" applies once it is.
 
-What the code must do is the spec's job (the issue a PR closes), not this
-file's. These rules are how the code is written, whatever it does. They are
+What the code must do is the spec's job (the issue a PR closes) and the
+client's rules (`docs/adr/0001-client-rules.md`), not this file's. These rules are how the code is written, whatever it does. They are
 borrowed from the SPM project and Matt's course (`cohort-005-course`), adapted
 to an AutoX.js script. Use the words in `GLOSSARY.md`.
 
