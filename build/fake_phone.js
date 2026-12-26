@@ -508,7 +508,7 @@ function createPhone(opts = {}) {
     const reply = (code, obj) => ({ statusCode: code, body: { json: () => obj, string: () => JSON.stringify(obj) } });
     R.tokens.push((o && o.headers && o.headers['X-Token']) || '');
     if (url.endsWith('/poll')) {
-      R.polls.push({ t: s.clock, dev: body.dev });
+      R.polls.push({ t: s.clock, dev: body.dev, url });
       return reply(200, { on: R.on, cmds: R.on ? R.queue.splice(0) : [] });
     }
     if (url.endsWith('/result')) {
