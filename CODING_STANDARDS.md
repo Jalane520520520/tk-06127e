@@ -2,9 +2,13 @@
 
 The review rules for this repo: judgement calls only. Tests on the fake phone,
 95% line coverage of `main.js`, lint (`build/lint.js`, ruff), formatting
-(prettier, ruff format), the release checks (`build/check_release.py`) and the
-file-size check (5,000 tokens per file, the course's `check-file-tokens`) are
+(prettier, ruff format) and the release checks (`build/check_release.py`) are
 enforced by `make -C build check` and CI; leave those to the tools.
+
+The file-size limit (5,000 tokens per file, the course's `check-file-tokens`)
+is not in `make -C build check` yet, and `build/main.js` is already over it.
+Until the check is wired in, do not fail a change for size; "Splitting big
+files" applies once it is.
 
 What the code must do is the spec's job (the issue a PR closes), not this
 file's. These rules are how the code is written, whatever it does. They are
