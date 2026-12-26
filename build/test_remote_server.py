@@ -105,6 +105,8 @@ class Server(unittest.TestCase):
             ("swipe", [1, 2, 3]),
             ("logs", [1, 2]),
             ("tap", [True, 2]),
+            ("tap", [float("nan"), 2]),
+            ("swipe", [1, 2, 3, float("inf")]),
         ]:
             self.assertEqual(self.cmd(c, *args)[0], 400, (c, args))
         for c, args in [

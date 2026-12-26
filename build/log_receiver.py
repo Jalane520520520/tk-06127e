@@ -15,7 +15,7 @@ GET  /yb/admin/result/<dev>/<id>  GET  /yb/admin/shot/<dev>/<id>
 手机口令写在公开脚本里，所以它只能问命令、交结果，不能开线、排命令、看结果和截图。
 远程线的东西放 DATA/_remote/<dev>/，不占手机日志那 5MB；只留最近 KEEP_RESULTS 条结果。口令不写进任何文件。"""
 
-import base64, binascii, hmac, json, os, re, secrets, subprocess, sys, threading, time
+import base64, binascii, hmac, json, math, os, re, secrets, subprocess, sys, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 
@@ -81,7 +81,8 @@ def args_ok(cmd, args):
     if cmd not in COMMANDS or not isinstance(args, list):
         return False
     lo, hi = COMMANDS[cmd]
-    nums = all(type(a) in (int, float) for a in args)  # bool 也是 int 的子类，不收
+    # bool 也是 int 的子类，不收；NaN/Infinity 回给手机就成了 JSON 解不开的一次查询
+    nums = all(type(a) in (int, float) and math.isfinite(a) for a in args)
     return lo <= len(args) <= hi and nums
 
 
