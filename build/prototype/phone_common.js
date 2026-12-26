@@ -1,12 +1,37 @@
 /* global images */
-// 原型手机脚本共用：日志、存的位置、截图取样。不是客户版。
+// 原型手机脚本共用：日志、存的位置、截图取样、微信布局猜测。不是客户版。
 var DIR = '/sdcard/Download/ybd_proto/';
 var LOG = DIR + 'ybd_proto.log';
 var store = storages.create('ybd_proto');
 files.ensureDir(DIR);
 
+// 微信布局猜测都放这里。对象：微信 8.0.81、荣耀 9X（1080×2340，安卓 10）。都是估的，还没在 9X 上量过，跑完按截图改。
+var WX = {
+  chatTop: 0.15, // 聊天区顶：标题栏下面，占屏高比例
+  chatAboveBtn: 100, // 聊天区底：表情按钮中心往上这么多 px（输入栏的一半多一点）
+  btnFallbackFromBottom: 100, // 还没记位置时，猜表情按钮中心离屏底多少 px
+  btnBarTop: 0.75, // 认表情按钮只看屏高这个比例往下（输入栏总在最底下）
+  stickerAboveSaved: 200, // 认车牌表情只看记下的表情位置往上这么多 px 再往下：面板在输入栏下面，聊天里发过的车牌气泡在上面，不会认错
+  panelWaitMs: 300, // 点「表情」后面板弹出来的时间（固定位置那条路要等它）
+  setupCut: 140, // 记位置时截的小图边长 px（9X 上表情格约 200px，取中间一块）
+  setupNextUp: 400, // 记完表情按钮，十字往上挪多少 px 给下一步拖
+};
+
 function now() {
   return android.os.SystemClock.uptimeMillis();
+}
+// 每一步花多少毫秒，从 start（点圆那一刻）算起，第一步就含线程起来的时间。
+function stopwatch(start) {
+  var steps = [];
+  var t = start;
+  return {
+    steps: steps,
+    step: function (name) {
+      var k = now();
+      steps.push([name, k - t]);
+      t = k;
+    },
+  };
 }
 function log(s) {
   files.append(LOG, new Date().toTimeString().slice(0, 8) + ' ' + s + '\n');
@@ -14,14 +39,31 @@ function log(s) {
 function screen() {
   return { w: device.width, h: device.height };
 }
-// 聊天区：屏幕 15% 往下到表情按钮上方 100px，20×20 个点。只看颜色，不读微信的界面树。
-function chatSamples(img, btnY) {
-  var top = Math.round(device.height * 0.15);
-  var bottom = btnY - 100;
+function saved() {
+  return store.get('saved') || {};
+}
+function btnY() {
+  return saved().btn ? saved().btn.y : device.height - WX.btnFallbackFromBottom;
+}
+// 聊天区 20×20 个点的颜色。只看颜色，不读微信的界面树。表情面板收起时取才可比。
+function chatSamples(img) {
+  var top = Math.round(device.height * WX.chatTop);
+  var bottom = btnY() - WX.chatAboveBtn;
   var out = [];
   for (var r = 0; r < 20; r++)
     for (var c = 0; c < 20; c++) out.push(images.pixel(img, Math.round(((c + 0.5) * device.width) / 20), Math.round(top + ((r + 0.5) * (bottom - top)) / 20)));
   return out;
+}
+// 只在面板那片找车牌表情（[x, y, w, h]）。
+function stickerRegion() {
+  var top = Math.max(0, saved().sticker.y - WX.stickerAboveSaved);
+  return [0, top, device.width, device.height - top];
+}
+function template(name) {
+  return images.read(DIR + name + '.png');
+}
+function findIn(img, tpl, region) {
+  return images.findImage(img, tpl, { threshold: 0.9, region: region });
 }
 // 截屏权限（安卓 10 会弹「立即开始」，第一次要人点一下）。
 function askCapture() {
@@ -30,4 +72,18 @@ function askCapture() {
     exit();
   }
 }
-module.exports = { DIR: DIR, LOG: LOG, store: store, now: now, log: log, screen: screen, chatSamples: chatSamples, askCapture: askCapture };
+module.exports = {
+  DIR: DIR,
+  WX: WX,
+  store: store,
+  now: now,
+  stopwatch: stopwatch,
+  log: log,
+  screen: screen,
+  saved: saved,
+  chatSamples: chatSamples,
+  stickerRegion: stickerRegion,
+  template: template,
+  findIn: findIn,
+  askCapture: askCapture,
+};

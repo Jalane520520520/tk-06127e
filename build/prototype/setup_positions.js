@@ -3,7 +3,7 @@
 // 记的时候顺手截两张小图，给看图那条路认。这一步不在点圆的路上，慢一点没关系。
 var p = require('./phone_common.js');
 p.askCapture();
-var CUT = 140; // 小图边长 px（9X 1080 宽上表情格约 200px，取中间一块）
+var CUT = p.WX.setupCut;
 var names = ['btn', 'sticker'];
 var hints = ['拖十字到「表情」按钮', '打开表情，拖十字到车牌表情'];
 var saved = { w: p.screen().w, h: p.screen().h };
@@ -39,7 +39,7 @@ bar.ok.click(function () {
     step++;
     if (step < 2) {
       ui.run(function () {
-        cross.setPosition(x - 60, y - 60 - 400);
+        cross.setPosition(x - 60, y - 60 - p.WX.setupNextUp);
       });
       show();
       return;
