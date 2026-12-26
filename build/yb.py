@@ -99,7 +99,10 @@ def main(argv, env):
     deadline = time.time() + WAIT_S.get(cmd, 20)
     while time.time() < deadline:
         code, raw = api("GET", "/yb/admin/result/%s/%s" % (phone, cid))
-        r = json.loads(raw) if code == 200 else {}
+        if code != 200:
+            print("取结果失败 %d %s" % (code, err_text(raw)))
+            return 1
+        r = json.loads(raw)
         if r.get("state") == "expired":
             print("手机一分钟内没来取，命令作废")
             return 1
@@ -107,6 +110,9 @@ def main(argv, env):
             print(r["out"])
             if r.get("img"):
                 code, jpg = api("GET", "/yb/admin/shot/%s/%s" % (phone, cid))
+                if code != 200:
+                    print("截图下载失败 %d %s" % (code, err_text(jpg)))
+                    return 1
                 path = "shot_%s_%s.jpg" % (phone, cid)
                 with open(path, "wb") as f:
                     f.write(jpg)

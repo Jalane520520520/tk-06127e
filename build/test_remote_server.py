@@ -4,6 +4,7 @@
 用法：python3 test_remote_server.py    退出码 0 = 过"""
 
 import base64, contextlib, io, json, os, sys, tempfile, threading, time, unittest
+import unittest.mock
 import urllib.request, urllib.error
 from http.server import ThreadingHTTPServer
 
@@ -296,6 +297,52 @@ class Server(unittest.TestCase):
         code, out = self.yb(DEV, "info")
         self.assertEqual(code, 1)
         self.assertIn("远程线没开", out)
+
+    def fake_server(self, answers):
+        """yb.py 对着一个按路径前缀回固定答案的假服务器。"""
+
+        class Api:
+            def __init__(self, env):
+                pass
+
+            def __call__(self, method, path, body=None):
+                for prefix, reply in answers:
+                    if path.startswith(prefix):
+                        return reply
+                return 404, b"{}"
+
+        return Api
+
+    def test_terminal_server_error_while_waiting_is_reported_not_waited_out(self):
+        answers = [
+            ("/yb/admin/cmd", (200, b'{"ok":true,"id":"00000000000000aa"}')),
+            ("/yb/admin/result/", (500, b'{"ok":false,"err":"boom"}')),
+        ]
+        with unittest.mock.patch.object(yb, "Api", self.fake_server(answers)):
+            t = time.time()
+            code, out = self.yb(DEV, "info")
+        self.assertEqual(code, 1)
+        self.assertIn("500", out)
+        self.assertIn("boom", out)
+        self.assertLess(time.time() - t, 5)
+
+    def test_terminal_failed_screenshot_download_is_not_saved(self):
+        done = {"state": "done", "ok": True, "out": "截图", "img": True}
+        answers = [
+            ("/yb/admin/cmd", (200, b'{"ok":true,"id":"00000000000000bb"}')),
+            ("/yb/admin/result/", (200, json.dumps(done).encode())),
+            ("/yb/admin/shot/", (404, b'{"ok":false}')),
+        ]
+        here = os.getcwd()
+        os.chdir(self.tmp)
+        try:
+            with unittest.mock.patch.object(yb, "Api", self.fake_server(answers)):
+                code, out = self.yb(DEV, "shot")
+        finally:
+            os.chdir(here)
+        self.assertEqual(code, 1)
+        self.assertIn("404", out)
+        self.assertFalse([f for f in os.listdir(self.tmp) if f.endswith(".jpg")])
 
 
 if __name__ == "__main__":
