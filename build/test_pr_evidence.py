@@ -48,7 +48,7 @@ MERGE_DANGER = """
 """
 
 expect_pass(
-    "a picture in Evidence with Before/After",
+    "a picture in Evidence passes",
     """## Summary
 
 Circle label shorter.
@@ -71,7 +71,7 @@ expect_pass(
 )
 
 expect_pass(
-    "a ``` output block in Evidence with Before/After",
+    "a ``` block with a command and its output in Evidence passes",
     f"""## Evidence
 
 - **Before:** the new test failed
