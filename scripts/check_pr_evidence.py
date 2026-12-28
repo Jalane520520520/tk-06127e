@@ -28,13 +28,15 @@ HEADING = re.compile(
 )
 # Only a comment that opens a line hides everything up to `-->`, or to the end
 # when it never closes; in the middle of a line an unclosed `<!--` is text.
+# The rest of the line that closes it is raw HTML, where `<!--` opens a
+# comment even without its `-->`.
 COMMENT_BLOCK = re.compile(r"^ {0,3}<!--")
 INLINE = re.compile(r"(?P<ticks>`+)|<!--.*?-->", re.DOTALL)
 # `\![..](..)` is an escaped `!` and a link, so `!` must not follow an odd
 # run of backslashes.
-PICTURE = re.compile(
-    r"(?<!\\)(?:\\\\)*!\[[^\]]*\]\([^)\s]+[^)]*\)|<img\b", re.IGNORECASE
-)
+MARKDOWN_PICTURE = re.compile(r"(?<!\\)(?:\\\\)*!\[[^\]]*\]\([^)\s]+[^)]*\)")
+PICTURE = re.compile(rf"{MARKDOWN_PICTURE.pattern}|<img\b", re.IGNORECASE)
+HTML_COMMENT = re.compile(r"<!--.*?(?:-->|$)")
 
 
 @dataclass
@@ -106,7 +108,10 @@ def blocks(body):
                 i += 1
                 rest = lines[i]
             if "-->" in rest:
-                paragraph.append(rest.split("-->", 1)[1])
+                # The rest of the closing line is raw HTML: an <img> there is a
+                # picture, Markdown is shown as typed.
+                html = HTML_COMMENT.sub("", rest.split("-->", 1)[1])
+                out.append(Block(html, MARKDOWN_PICTURE.sub("", html)))
         elif heading:
             end_paragraph()
             shown, prose = inline(heading.group("text") or "")

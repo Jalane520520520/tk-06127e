@@ -303,6 +303,34 @@ expect_fail(
     2,
 )
 
+expect_fail(
+    "Markdown on the line that closes a comment is raw HTML, not a picture",
+    """## Evidence
+
+<!--
+note
+--> ![after](a.png)
+""",
+    2,
+)
+
+expect_pass(
+    "an <img> on the line that closes a comment is a picture",
+    """## Evidence
+
+<!-- note --> <img src="a.png">
+""",
+)
+
+expect_pass(
+    "a picture on the line after a closed comment is a picture",
+    """## Evidence
+
+<!-- note -->
+![after](a.png)
+""",
+)
+
 expect_fail("an empty description", "", 1)
 
 print("test_pr_evidence: PASS")
