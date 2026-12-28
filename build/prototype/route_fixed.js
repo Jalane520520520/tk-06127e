@@ -6,10 +6,7 @@ function tapPath(start) {
   var w = p.stopwatch(start);
   var plan = core.fixedPlan(p.saved(), p.screen());
   w.step('plan');
-  if (plan.refuse) {
-    toast(plan.refuse); // 不发的时候司机得知道为什么、下一步做什么，日志他看不到
-    return { steps: w.steps, fail: 'plan ' + plan.refuse };
-  }
+  if (plan.refuse) return { steps: w.steps, fail: { step: 'plan', why: plan.refuse } };
   press(plan.btn.x, plan.btn.y, 1);
   w.step('tap_btn');
   sleep(p.WX.panelWaitMs); // 面板没出来就点，会点到输入框或聊天里

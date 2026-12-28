@@ -18,21 +18,18 @@ function tapPath(start) {
   var w = p.stopwatch(start);
   var missing = core.setupMissing(BTN && STICKER ? p.saved() : null);
   w.step('plan');
-  if (missing) {
-    toast(missing); // 不发的时候司机得知道为什么、下一步做什么，日志他看不到
-    return { steps: w.steps, fail: 'plan ' + missing };
-  }
+  if (missing) return { steps: w.steps, fail: { step: 'plan', why: missing } };
   var region = p.stickerRegion();
   var b = core.tapPoint(p.findIn(captureScreen(), BTN, BAR), BTN_SIZE);
   w.step('find_btn');
-  if (!b) return { steps: w.steps, fail: 'find_btn 截图里没认出表情按钮' };
+  if (!b) return { steps: w.steps, fail: { step: 'find_btn', why: '没认出表情按钮：收起表情面板再点' } };
   press(b.x, b.y, 1);
   w.step('tap_btn');
   var hit = null;
   var waited = p.now();
   while (!hit && p.now() - waited < p.WX.panelMaxMs) hit = core.tapPoint(p.findIn(captureScreen(), STICKER, region), STICKER_SIZE);
   w.step('panel');
-  if (!hit) return { steps: w.steps, fail: 'panel ' + p.WX.panelMaxMs + 'ms内截图里没认出车牌表情' };
+  if (!hit) return { steps: w.steps, fail: { step: 'panel', why: p.WX.panelMaxMs + 'ms内没认出车牌表情：重新记位置再试' } };
   press(hit.x, hit.y, 1);
   w.step('tap_sticker');
   return { steps: w.steps };
