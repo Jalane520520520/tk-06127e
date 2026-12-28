@@ -31,7 +31,8 @@ Apply every rule below to each hunk of the diff.
    failure is logged with what failed and why, or thrown on.
 2. Parse at the edge, one parser per source: a server reply, a stored value or
    a phone setting is read and checked in one place; inside, trust it.
-3. Keep secrets (the server token) out of logs and out of anything shown.
+3. Keep secrets (the server token) and device ids out of any **Log** that
+   leaves the phone and out of anything shown.
 
 ## Naming and structure
 
