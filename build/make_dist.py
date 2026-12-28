@@ -30,8 +30,8 @@ def report_values(env):
     return url, tk
 
 
-def stamp_report(out, env):
-    vals = report_values(env)
+def stamp_report(out):
+    vals = report_values(os.environ)
     if vals is None:
         return out
     assert len(RPT_LINE.findall(out)) == 1, "main.js 里要有且只有一行 RPT_URL/RPT_TK"
@@ -56,9 +56,9 @@ def render_base():
     return out
 
 
-def render(env=os.environ):
+def render():
     """合成诊断发布版但不盖章；check_release核对dist。"""
-    out = stamp_report(render_base(), env)
+    out = stamp_report(render_base())
     if 'let VERSION = "0.28";' in out:
         from probe.make_timing import generate
 
