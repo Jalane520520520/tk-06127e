@@ -4,8 +4,6 @@
 var core = require('./blocked_send_core.js');
 var p = require('./phone_common.js');
 var CIRCLE = { x: 40, y: 700, size: 150 }; // run_routes.py 从 ready 行读它，只在这里改
-var SETTLE_MS = 1500; // 等表情气泡出来再截图
-var CLOSE_MS = 400; // 收起面板后等聊天区回到原位
 
 function tapped(r) {
   return r.steps.some(function (st) {
@@ -28,7 +26,7 @@ function runCircle(route, tapPath) {
   var n = 0;
   var before = null; // 面板收起时的聊天区，发完收起面板后再取一次比
   function arm() {
-    sleep(600);
+    sleep(p.WX.armSettleMs);
     before = p.chatSamples(captureScreen());
   }
   function stop(why) {
@@ -44,14 +42,14 @@ function runCircle(route, tapPath) {
     n++;
     threads.start(function () {
       var r = tapPath(start);
-      sleep(SETTLE_MS);
+      sleep(p.WX.sentSettleMs);
       var img = captureScreen();
       images.save(img, p.DIR + route + '_' + n + '.png');
       // 只在看得见车牌表情（面板确实开着）时才按返回；不然返回会退出文件传输助手，下一下就点到别的聊天里去
       var panelUp = !!p.saved().sticker && !!p.findIn(img, sticker, p.stickerRegion());
       if (panelUp) {
         back();
-        sleep(CLOSE_MS);
+        sleep(p.WX.panelCloseMs);
         img = captureScreen();
       }
       var sent = !r.fail && core.chatChanged(before, p.chatSamples(img));

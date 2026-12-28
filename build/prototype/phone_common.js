@@ -13,6 +13,11 @@ var WX = {
   btnBarTop: 0.75, // 认表情按钮只看屏高这个比例往下（输入栏总在最底下）
   stickerAboveSaved: 200, // 认车牌表情只看记下的表情位置往上这么多 px 再往下：面板在输入栏下面，聊天里发过的车牌气泡在上面，不会认错
   panelWaitMs: 300, // 点「表情」后面板弹出来的时间（固定位置那条路要等它）
+  panelMaxMs: 800, // 看图那条路：面板最多等这么久还没看到车牌表情就不点
+  sentSettleMs: 1500, // 点完车牌表情，等聊天里的气泡出来再截图
+  panelCloseMs: 400, // 按返回收起面板后，等聊天区回到原位
+  armSettleMs: 600, // 圆出来后（或上一下收完面板后），等屏幕稳了再取聊天区
+  matchThreshold: 0.9, // findImage 的相似度：微信表情小图要多像才算认出来
   setupCut: 140, // 记位置时截的小图边长 px（9X 上表情格约 200px，取中间一块）
   setupNextUp: 400, // 记完表情按钮，十字往上挪多少 px 给下一步拖
 };
@@ -63,7 +68,7 @@ function template(name) {
   return images.read(DIR + name + '.png');
 }
 function findIn(img, tpl, region) {
-  return images.findImage(img, tpl, { threshold: 0.9, region: region });
+  return images.findImage(img, tpl, { threshold: WX.matchThreshold, region: region });
 }
 // 截屏权限（安卓 10 会弹「立即开始」，第一次要人点一下）。
 function askCapture() {
