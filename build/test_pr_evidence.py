@@ -215,6 +215,80 @@ Strips `<!-- -->` before reading.
 """,
 )
 
+expect_pass(
+    "a <!-- in the middle of a line without --> is shown as text",
+    """## Summary
+
+We strip <!-- tags now.
+
+## Evidence
+
+**Before:** ![b](b.png) **After:** ![a](a.png)
+""",
+)
+
+expect_pass(
+    "<!-- inside a double-backtick code span is shown as text",
+    """## Summary
+
+use ``a <!-- b`` here
+
+## Evidence
+
+**Before:** ![b](b.png) **After:** ![a](a.png)
+""",
+)
+
+expect_pass(
+    "a ``` line inside a ```` block does not close it",
+    f"""## Evidence
+
+**Before:** **After:**
+
+`{FENCE}
+$ make
+{FENCE}
+ok
+`{FENCE}
+""",
+)
+
+expect_fail(
+    "a line that starts with inline code is not a fence",
+    f"""## Evidence
+
+{FENCE}Before{FENCE} After
+
+## Merge Danger
+
+Door two-way
+blast small
+{FENCE}
+""",
+    3,
+)
+
+expect_pass(
+    "an unclosed ``` block runs to the end, <!-- inside it is text",
+    f"""## Evidence
+
+**Before:** **After:**
+
+{FENCE}
+$ grep -c '<!--' body.md
+0
+""",
+)
+
+expect_fail(
+    "a comment after a code span that shows <!-- is still a comment",
+    """## Evidence
+
+`<!--` here <!-- **Before:** ![b](b.png) **After:** ![a](a.png) -->
+""",
+    "2 and 3",
+)
+
 expect_fail("an empty description", "", 1)
 
 print("test_pr_evidence: PASS")
