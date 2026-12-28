@@ -1,6 +1,6 @@
 /* global images */
 // 原型手机脚本共用：日志、存的位置、截图取样、微信布局猜测。不是客户版。
-var DIR = '/sdcard/Download/ybd_proto/';
+var DIR = '/sdcard/Download/ybd_proto/'; // run_routes.py 的 PHONE_DIR、PHONE_LOG 是同一个地方：改一边要改另一边
 var LOG = DIR + 'ybd_proto.log';
 var store = storages.create('ybd_proto');
 files.ensureDir(DIR);

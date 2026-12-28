@@ -15,7 +15,9 @@ from pathlib import Path
 
 import summarize_routes
 
-S = os.environ.get("YBD_SERIAL", "TEST_DEVICE_SERIAL")  # 荣耀 9X，和 precheck.py 一样
+SERIAL = os.environ.get(
+    "YBD_SERIAL", "TEST_DEVICE_SERIAL"
+)  # 荣耀 9X，和 precheck.py 一样
 AUTOX_RUN = [
     "am",
     "start",
@@ -24,7 +26,9 @@ AUTOX_RUN = [
     "--es",
     "path",
 ]
-PH = "/sdcard/Download/ybd_proto/"
+# 和 phone_common.js 的 DIR、LOG 是同一个地方：改一边要改另一边
+PHONE_DIR = "/sdcard/Download/ybd_proto/"
+PHONE_LOG = PHONE_DIR + "ybd_proto.log"
 HERE = Path(__file__).resolve().parent
 SCRIPTS = [
     "blocked_send_core.js",
@@ -38,14 +42,18 @@ SCRIPTS = [
 TRIES, GAP_S = 10, 5
 
 
-def adb(*a, t=30):
+def adb(*a, t=30, text=True):
     return subprocess.run(
-        ["adb", "-s", S, *a], check=True, capture_output=True, text=True, timeout=t
+        ["adb", "-s", SERIAL, *a],
+        check=True,
+        capture_output=True,
+        text=text,
+        timeout=t,
     ).stdout
 
 
 def phone_log():
-    return adb("shell", "cat", PH + "ybd_proto.log")
+    return adb("shell", "cat", PHONE_LOG)
 
 
 def wait_for(text, deadline):
@@ -67,20 +75,16 @@ def circle_center(log, route):
 def main(out):
     out.mkdir(parents=True, exist_ok=True)
     for f in SCRIPTS:
-        adb("push", str(HERE / f), PH + f)
-    adb("shell", "rm", "-f", PH + "ybd_proto.log")
+        adb("push", str(HERE / f), PHONE_DIR + f)
+    adb("shell", "rm", "-f", PHONE_LOG)
     (out / "block_wechat.png").write_bytes(
-        subprocess.run(
-            ["adb", "-s", S, "exec-out", "screencap", "-p"],
-            check=True,
-            capture_output=True,
-        ).stdout
+        adb("exec-out", "screencap", "-p", text=False)
     )
-    adb("shell", *AUTOX_RUN, PH + "block_probe.js")
+    adb("shell", *AUTOX_RUN, PHONE_DIR + "block_probe.js")
     wait_for("DONE block", 30)
     taps = {}  # 每条路电脑真点了几下：表的分母
     for route in ("image", "fixed"):
-        adb("shell", *AUTOX_RUN, PH + f"route_{route}.js")
+        adb("shell", *AUTOX_RUN, PHONE_DIR + f"route_{route}.js")
         wait_for(f"ready route={route}", 30)
         center = circle_center(phone_log(), route)
         time.sleep(2)
@@ -93,7 +97,7 @@ def main(out):
                 break
         adb("shell", "am", "force-stop", "org.autojs.autoxjs.v6")
         time.sleep(2)
-    adb("pull", PH, str(out / "phone"))
+    adb("pull", PHONE_DIR, str(out / "phone"))
     text = phone_log()
     (out / "ybd_proto.log").write_text(text, encoding="utf-8")
     result = (
