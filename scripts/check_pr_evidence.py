@@ -16,7 +16,11 @@ import os
 import re
 import sys
 
-HTML_COMMENT = re.compile(r"<!--.*?(?:-->|\Z)", re.DOTALL)
+# Code is matched first so a `<!--` shown in code stays text, as GitHub renders it.
+CODE_OR_COMMENT = re.compile(
+    r"(?P<code>^ {0,3}```.*?^ {0,3}```[^\n]*$|`[^`\n]*`)|<!--.*?(?:-->|\Z)",
+    re.MULTILINE | re.DOTALL,
+)
 EVIDENCE_HEADING = re.compile(r"^ {0,3}##\s+Evidence\s*#*\s*$")
 NEXT_SECTION = re.compile(r"^ {0,3}##\s")
 FENCE = re.compile(r"^ {0,3}```")
@@ -66,9 +70,13 @@ def has_output_block(lines):
     )
 
 
+def strip_comments(body):
+    return CODE_OR_COMMENT.sub(lambda m: m.group("code") or "", body)
+
+
 def missing_rules(body):
     """Which of rules 1-3 the description breaks; empty when it passes."""
-    section = evidence_section(HTML_COMMENT.sub("", body))
+    section = evidence_section(strip_comments(body))
     if section is None:
         return ["1"]
     text = "\n".join(section)

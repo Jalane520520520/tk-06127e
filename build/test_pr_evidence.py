@@ -199,6 +199,22 @@ expect_fail(
     "2 and 3",
 )
 
+expect_pass(
+    "<!-- inside code is shown as text, not a comment",
+    f"""## Summary
+
+Strips `<!-- -->` before reading.
+
+{FENCE}html
+<!-- a comment in a code sample
+{FENCE}
+
+## Evidence
+
+**Before:** ![b](b.png) **After:** ![a](a.png) (comments `-->` ignored)
+""",
+)
+
 expect_fail("an empty description", "", 1)
 
 print("test_pr_evidence: PASS")
