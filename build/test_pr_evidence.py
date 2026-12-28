@@ -331,6 +331,29 @@ expect_pass(
 """,
 )
 
+expect_fail(
+    "an underlined heading ends the Evidence section",
+    """## Evidence
+
+It works.
+
+Summary
+-------
+
+![after](a.png)
+""",
+    2,
+)
+
+expect_pass(
+    "an underlined Evidence heading opens the section",
+    """Evidence
+--------
+
+![after](a.png)
+""",
+)
+
 expect_fail("an empty description", "", 1)
 
 print("test_pr_evidence: PASS")

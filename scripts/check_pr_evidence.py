@@ -30,6 +30,8 @@ HEADING = re.compile(
 # when it never closes; in the middle of a line an unclosed `<!--` is text.
 # The rest of the line that closes it is raw HTML, where `<!--` opens a
 # comment even without its `-->`.
+# A `===` or `---` line under a paragraph makes that paragraph a heading.
+UNDERLINE = re.compile(r"^ {0,3}(?:(?P<h1>=+)|-+)[ \t]*$")
 COMMENT_BLOCK = re.compile(r"^ {0,3}<!--")
 INLINE = re.compile(r"(?P<ticks>`+)|<!--.*?-->", re.DOTALL)
 # `\![..](..)` is an escaped `!` and a link, so `!` must not follow an odd
@@ -116,6 +118,11 @@ def blocks(body):
             end_paragraph()
             shown, prose = inline(heading.group("text") or "")
             out.append(Block(shown, prose, heading_level=len(heading.group("level"))))
+        elif paragraph and (underline := UNDERLINE.match(line)):
+            shown, prose = inline("\n".join(paragraph).strip())
+            paragraph.clear()
+            level = 1 if underline.group("h1") else 2
+            out.append(Block(shown, prose, heading_level=level))
         elif line.strip():
             paragraph.append(line)
         else:
