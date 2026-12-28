@@ -77,7 +77,9 @@ Apply every rule below to each hunk of the diff.
 
 1. Every script change bumps `VERSION` in `build/main.js`, adds its row on top
    of `build/版本.md`, and rebuilds `build/dist` with `make_dist.py`.
-2. Nothing is published to the server or sent to a client from a PR. A PR says
-   what was proven on the fake phone and what still needs a real phone.
-3. A claim that it works on a phone needs proof from that phone (log line or
-   screenshot), with test sends only to 文件传输助手.
+2. Nothing is published to the server or sent to a client from a PR: phones
+   download the script from our server (`build/loader.js`), so a published
+   change reaches every client phone at once. A PR says what was proven on the
+   **Fake phone** and what still needs a **Test environment**.
+3. A claim that it sends on a phone needs a real **Plate sticker** send on that
+   phone (文件传输助手 only), with the log line or screenshot.
