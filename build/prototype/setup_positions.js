@@ -7,8 +7,11 @@ var CUT = p.WX.setupCut;
 var names = ['btn', 'sticker'];
 var hints = ['拖十字到「表情」按钮', '打开表情，拖十字到车牌表情'];
 var saved = { w: p.screen().w, h: p.screen().h };
-var cross = floaty.rawWindow('<frame id="f" w="120px" h="120px"><text text="✛" textSize="40sp" textColor="#ff0000" gravity="center"/></frame>');
-cross.setPosition(device.width / 2 - 60, device.height / 2 - 60);
+var HALF = 60; // 十字窗 120px 见方，位置是它的左上角，记的是中心
+var cross = floaty.rawWindow(
+  '<frame id="f" w="' + 2 * HALF + 'px" h="' + 2 * HALF + 'px"><text text="✛" textSize="40sp" textColor="#ff0000" gravity="center"/></frame>',
+);
+cross.setPosition(device.width / 2 - HALF, device.height / 2 - HALF);
 var bar = floaty.window('<vertical bg="#ccffffff"><text id="hint" textSize="16sp"/><button id="ok" text="记这里"/></vertical>');
 var step = 0;
 function show() {
@@ -25,8 +28,8 @@ cross.f.setOnTouchListener(function (v, e) {
   return true;
 });
 bar.ok.click(function () {
-  var x = cross.getX() + 60;
-  var y = cross.getY() + 60;
+  var x = cross.getX() + HALF;
+  var y = cross.getY() + HALF;
   threads.start(function () {
     ui.run(function () {
       cross.setPosition(-200, -200);
@@ -37,9 +40,9 @@ bar.ok.click(function () {
     saved[names[step]] = { x: x, y: y };
     p.log('setup ' + names[step] + ' x=' + x + ' y=' + y);
     step++;
-    if (step < 2) {
+    if (step < names.length) {
       ui.run(function () {
-        cross.setPosition(x - 60, y - 60 - p.WX.setupNextUp);
+        cross.setPosition(x - HALF, y - HALF - p.WX.setupNextUp);
       });
       show();
       return;
