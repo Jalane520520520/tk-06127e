@@ -30,7 +30,8 @@ Apply every rule below to each hunk of the diff.
 1. A failure is never swallowed. An empty `catch` is a finding; a caught
    failure is logged with what failed and why, or thrown on.
 2. Parse at the edge, one parser per source: a server reply, a stored value or
-   a phone setting is read and checked in one place; inside, trust it.
+   a phone setting is read and checked in one place; inside, trust it. Saved
+   values go through `store`.
 3. Keep secrets (the server token) and device ids out of any **Log** that
    leaves the phone and out of anything shown.
 
