@@ -5,7 +5,7 @@
     python3 yb.py <手机> on | off | state
     python3 yb.py <手机> info | shot | logs [行数] | tap x y | swipe x1 y1 x2 y2 [毫秒] | send-test
 
-<手机> = 服务器上的编号（如 87e99dd8722ag2）。截图存成当前目录的 shot_<手机>_<编号>.jpg。
+<手机> = 服务器上的编号（如 9X 的 c97b0bc3a0aag2）。截图存成当前目录的 shot_<手机>_<编号>.jpg。
 环境变量：YB_ADMIN_TOKEN（必填，服务器上那个，不是手机脚本里的口令）、YB_SERVER（默认 http://203.0.113.10:8791）。
 口令只放在请求头里，不打印。退出码：0 成功，1 手机/服务器说失败，2 用法不对。"""
 
