@@ -30,7 +30,11 @@ HEADING = re.compile(
 # when it never closes; in the middle of a line an unclosed `<!--` is text.
 COMMENT_BLOCK = re.compile(r"^ {0,3}<!--")
 INLINE = re.compile(r"(?P<ticks>`+)|<!--.*?-->", re.DOTALL)
-PICTURE = re.compile(r"!\[[^\]]*\]\([^)\s]+[^)]*\)|<img\b", re.IGNORECASE)
+# `\![..](..)` is an escaped `!` and a link, so `!` must not follow an odd
+# run of backslashes.
+PICTURE = re.compile(
+    r"(?<!\\)(?:\\\\)*!\[[^\]]*\]\([^)\s]+[^)]*\)|<img\b", re.IGNORECASE
+)
 
 
 @dataclass

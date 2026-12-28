@@ -297,6 +297,12 @@ expect_fail(
     2,
 )
 
+expect_fail(
+    "an escaped picture is shown as text",
+    "## Evidence\n\n\\![after](a.png)\n",
+    2,
+)
+
 expect_fail("an empty description", "", 1)
 
 print("test_pr_evidence: PASS")
