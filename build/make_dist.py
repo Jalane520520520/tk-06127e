@@ -10,6 +10,7 @@ report.local.json 填进 dist/main.js，写到 pkg/。BUILD 照旧按填之前�
 
 import hashlib, json, re, sys
 from pathlib import Path
+from urllib.parse import urlparse
 
 here = Path(__file__).parent
 BLANK = 'let BUILD = "";'
@@ -65,7 +66,11 @@ def read_report_config(path):
     url, token = (
         cfg.get(k) if isinstance(cfg, dict) else None for k in ("url", "token")
     )
-    if not (isinstance(url, str) and re.match(r"^https?://\S+$", url)):
+    if not (
+        isinstance(url, str)
+        and re.match(r"^https?://\S+$", url)
+        and urlparse(url).hostname
+    ):
         raise ValueError("%s 里 url 要是 http:// 或 https:// 开头的地址" % path)
     if not (isinstance(token, str) and token.strip()):
         raise ValueError("%s 里 token 是空的" % path)

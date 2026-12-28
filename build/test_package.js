@@ -44,6 +44,10 @@ fs.writeFileSync(bad, JSON.stringify({ url: 'report.test.invalid', token: FAKE_T
 const r2 = pack(bad, path.join(tmp, 'bad_out'));
 assert.notEqual(r2.status, 0);
 assert.ok(!fs.existsSync(path.join(tmp, 'bad_out', 'main.js')));
+fs.writeFileSync(bad, JSON.stringify({ url: 'http://:9/yb/report', token: FAKE_TOKEN }));
+const r2b = pack(bad, path.join(tmp, 'bad_out'));
+assert.notEqual(r2b.status, 0, '地址里没有主机名也不出包');
+assert.ok(!fs.existsSync(path.join(tmp, 'bad_out', 'main.js')));
 
 // 3b 写不出包（文件系统出错）：也只说一行，上次的包一个都不留
 const good = path.join(tmp, 'good.json');

@@ -26,7 +26,7 @@ def china_host():
 
     try:
         url, _ = make_dist.read_report_config(make_dist.REPORT_CONFIG)
-    except ValueError:
+    except (ValueError, OSError):
         return None
     return "root@" + urlparse(url).hostname
 
