@@ -11,7 +11,7 @@ import hashlib, json, os, re, subprocess, sys, tempfile, time, zipfile
 import make_dist
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-PKG = str(make_dist.PKG)  # 不打 dist/：dist 里没有上报地址和口令
+PKG_DIR = str(make_dist.PKG)  # 不打 dist/：dist 里没有上报地址和口令
 OUT = os.path.join(HERE, "apk")
 SERIAL = os.environ.get("YBD_SERIAL", "TEST_DEVICE_SERIAL")
 AUTOX = "org.autojs.autoxjs.v6"
@@ -191,12 +191,12 @@ def main():
 
     # 1 推 pkg，核对手机上的哈希
     local = {
-        f: sha(open(os.path.join(PKG, f), "rb").read())
+        f: sha(open(os.path.join(PKG_DIR, f), "rb").read())
         for f in ("main.js", "loader.js")
     }
     sh("shell", "mkdir", "-p", PH_DIR, PH_PKG)
     for f in local:
-        sh("push", os.path.join(PKG, f), f"{PH_DIR}/{f}")
+        sh("push", os.path.join(PKG_DIR, f), f"{PH_DIR}/{f}")
         ph = sh("shell", "sha256sum", f"{PH_DIR}/{f}").split()[0]
         if ph != local[f]:
             die(f"{f} 推到手机后哈希不一致")

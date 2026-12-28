@@ -10,6 +10,7 @@ test:
 	@for t in test_*.js; do node $$t || exit 1; done
 	python3 test_init_order.py
 	python3 test_patch_helper.py
+	python3 test_make_apk.py
 
 # 整份脚本跑在假手机上（集成 + 功能测试），main.js 行覆盖低于 95% 就不过
 coverage:
