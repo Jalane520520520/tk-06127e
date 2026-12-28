@@ -55,3 +55,8 @@ server (`build/loader.js`), so a script change reaches every client phone.
    phone (`build/fake_phone.js`), not its internals. Build and fix test-first
    with Matt's `tdd` skill.
 2. A commit does one thing and says why.
+3. A PR's evidence proves this PR's own change: a screenshot of the real app,
+   or the output of a test that fails without the change and passes with it.
+   Test names in prose, a bare "all passed", or output that would look the
+   same without the change are no evidence; say what is missing (Jalane,
+   12-28).
