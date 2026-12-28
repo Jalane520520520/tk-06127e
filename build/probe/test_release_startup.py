@@ -1,4 +1,5 @@
 """Run the exact release on stopped test phone, verify production GET; no UI sends.
+The release is pkg/main.js (python3 build/make_dist.py --package): dist/ has no report address or token.
 Usage: python3 build/probe/test_release_startup.py --phone SERIAL
 """
 import argparse, hashlib, json, re, subprocess, urllib.request
@@ -16,7 +17,7 @@ def main():
         return p.stdout
     adb=['adb','-s',args.phone]
     def a(*cmd):return run(adb+list(cmd))
-    src=(B/'dist/main.js').read_text();version=re.search(r'let VERSION = "([^"]+)"',src)[1];build=re.search(r'let BUILD = "([^"]+)"',src)[1]
+    src=(B/'pkg/main.js').read_text();version=re.search(r'let VERSION = "([^"]+)"',src)[1];build=re.search(r'let BUILD = "([^"]+)"',src)[1]
     url=re.search(r'RPT_URL = "([^"]+)"',src)[1];token=re.search(r'RPT_TK = "([^"]+)"',src)[1]
     def get(path):
         req=urllib.request.Request(url.rsplit('/yb/report',1)[0]+path,headers={'X-Token':token})
@@ -39,7 +40,7 @@ finally {
 }
 '''.replace('REMOTE',json.dumps(remote))
     (out/'controller.js').write_text(controller)
-    a('shell','mkdir','-p',remote);a('push',str(B/'dist/main.js'),remote+'/candidate.js');a('push',str(out/'controller.js'),remote+'/controller.js')
+    a('shell','mkdir','-p',remote);a('push',str(B/'pkg/main.js'),remote+'/candidate.js');a('push',str(out/'controller.js'),remote+'/controller.js')
     a('shell','am','start','-n','org.autojs.autoxjs.v6/org.autojs.autojs.external.shortcut.ShortcutActivity','--es','path',remote+'/controller.js')
     run([str(ROOT/'.venv/bin/python'),str(ROOT/'Project/Funnel-Deal/tools/wait_for.py'),'--result',f'adb -s {args.phone} shell test -s {remote}/cleanup.json','--deadline','35','--every','1'])
     for name in ['ready.json','cleanup.json']:a('pull',remote+'/'+name,str(out/name))

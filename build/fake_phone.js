@@ -478,9 +478,10 @@ function createPhone(opts = {}) {
       },
     },
     http: {
-      postJson: (url, body) => {
+      postJson: (url, body, options) => {
         if (s.status === 'offline') throw new Error('network down');
-        s.posts.push({ url, body, status: s.status });
+        const token = options && options.headers && options.headers['X-Token'];
+        s.posts.push({ url, token, body, status: s.status });
         return { statusCode: s.status };
       },
     },

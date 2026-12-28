@@ -7,3 +7,5 @@ build/keys/
 *.jks
 __pycache__/
 .env
+build/report.local.json
+build/pkg/

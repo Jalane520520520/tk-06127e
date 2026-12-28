@@ -5,10 +5,10 @@
 //  ① 修正 v0.9：查页后重新读位置；不可把屏幕外坐标夹到边缘。tap 返回不代表已发送。
 //  ② 按钮节点握在手里，每次只 refresh（1ms），失效才按 id 重找（~10ms），再不行按名字找。
 //  ③ 启动时预热（找一遍、跑一遍），工作线程常驻，第一次点不再慢。
-let VERSION = "0.32";   // 微信 8.0.81：辅助已开还读不到 → 叫他重开微信（安卓11+）/ 用 8.0.80（安卓10及以下）
+let VERSION = "0.33";   // 上报地址和口令不再写在脚本里，出包时填
 // 0.30: 日志修复：记表情出现时间/发送失败；没传成的行下次补传；时间带日期；失败行快传
 // 脚本身份：make_dist.py 打包时把整份内容的哈希前 8 位填进下面这行（直接跑源码时是空的，日志显示「源码」）。启动日志和上报都带它。必须在 diagEnv() 之前。
-let BUILD = "57ea6d4c";
+let BUILD = "54947eca";
 let Geometry = (function () { let module = { exports: {} };
 // Pure geometry, shared by the phone script and Node regression tests.
 // top: emoji/keyboard button's current top; previousTop: its top one poll earlier.
@@ -60,8 +60,8 @@ try { console.setGlobalLogConfig({ file: "/sdcard/Download/yibudian_console.log"
 events.on("exit", () => L("脚本退出"));
 // ---- v0.22 版本上报 + 日志回传（计划 v1.8；老板 11-21：设备自己把版本和日志送回来，不再要客户复制粘贴）----
 // 日志同时放内存（文件写失败时也不丢）；独立线程发，超时/失败只记一行，绝不碰点击线程。只传日志行和机型版本，不传截图、聊天、联系人。
-// 口令在公开脚本里，只防乱扫；服务端只收固定字段、限大小、只存日志。
-let RPT_URL = "http://203.0.113.10:8791/yb/report", RPT_TK = "REPLACE_WITH_REPORT_TOKEN";
+// 口令跟着发出去的脚本（Gitee、APK）是公开的，只防乱扫；服务端只收固定字段、限大小、只存日志。
+let RPT_URL = "", RPT_TK = "";   // 地址和口令不进仓库：make_dist.py --package 出包时从 report.local.json 填进这一行
 let rptWant = "", rptWantAt = 0, rptOkAt = 0, rptNext = 0, rptSeq = 0;
 function stamp() {   // 时:分:秒.毫秒/月-日（时间放前面：服务器检查脚本按行首认）
   let d = new Date(), two = (n) => ("0" + n).slice(-2);

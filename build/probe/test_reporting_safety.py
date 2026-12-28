@@ -5,12 +5,17 @@ Read-only checks: no network/device actions; never print credentials.
 import json
 from pathlib import Path
 import re
+import sys
 from urllib.parse import urlsplit
 
 build = Path(__file__).resolve().parents[1]
 evidence = build.parent / 'evidence/verify/recorder_1130/reporting'
-source = (build / 'dist/main.js').read_text()
-production_token = re.search(r'RPT_TK\s*=\s*"([^"]+)"', source).group(1)
+sys.path.insert(0, str(build))
+import make_dist
+try:  # 口令不在仓库里，只在本机 report.local.json；没有这份文件就没有口令可泄露，跳过那一项
+    _, production_token = make_dist.read_report_config(make_dist.REPORT_CONFIG)
+except ValueError:
+    production_token = None
 for phase in (1, 2):
     script = (evidence / f'phone_phase{phase}.js').read_text()
     config = json.loads(re.search(r'let config=(\{[^\n]+\});', script).group(1))
@@ -21,7 +26,7 @@ for phase in (1, 2):
     assert config['token'] == 'synthetic-local-test-only'
     assert config['dir'] == f'/sdcard/Download/yb_report_test_{url.port}/pending'
     assert meta['dev'] == 'syntheticphone01' and meta['build'] == 'synthetic'
-    assert production_token not in script, 'production credential must not enter test scripts'
+    assert production_token is None or production_token not in script, 'production credential must not enter test scripts'
     for forbidden in ('settings put', 'events.broadcast', '.forceStop(', 'press(', 'click(', 'shell(', 'stopAll('):
         assert forbidden not in script, 'test must not operate UI, permissions, or other scripts'
     assert 'files.remove' in script  # only dedicated spool file removal through adapter

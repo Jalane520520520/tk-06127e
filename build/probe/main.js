@@ -62,7 +62,7 @@ events.on("exit", () => L("脚本退出"));
 // ---- v0.22 版本上报 + 日志回传（计划 v1.8；老板 11-21：设备自己把版本和日志送回来，不再要客户复制粘贴）----
 // 日志同时放内存（文件写失败时也不丢）；独立线程发，超时/失败只记一行，绝不碰点击线程。只传日志行和机型版本，不传截图、聊天、联系人。
 // 口令在公开脚本里，只防乱扫；服务端只收固定字段、限大小、只存日志。
-let RPT_URL = "http://203.0.113.10:8791/yb/report", RPT_TK = "REPLACE_WITH_REPORT_TOKEN";
+let RPT_URL = "", RPT_TK = "";
 let logBuf = [], logN = 0, sentN = 0, rptWant = "", rptWantAt = 0, rptOkAt = 0, rptNext = 0, rptSeq = 0;
 function stamp() { let d = new Date(); return d.toTimeString().slice(0, 8) + "." + ("00" + d.getMilliseconds()).slice(-3); }
 function L(s) {
