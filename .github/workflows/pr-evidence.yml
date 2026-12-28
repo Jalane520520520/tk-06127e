@@ -1,6 +1,3 @@
-# Belongs at .github/workflows/pr-evidence.yml. The implementing agent may not
-# touch .github/, so a person with workflow rights moves it there:
-#   git mv scripts/pr-evidence.yml .github/workflows/pr-evidence.yml
 name: pr evidence
 
 # Fails a pull request whose description lacks S or A tier evidence between
