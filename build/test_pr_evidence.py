@@ -354,6 +354,27 @@ expect_pass(
 """,
 )
 
+expect_fail(
+    "a picture in an indented code block is not a picture",
+    """## Evidence
+
+It works:
+
+    ![after](a.png)
+""",
+    2,
+)
+
+expect_pass(
+    "an indented picture in a list item is a picture",
+    """## Evidence
+
+- **After:**
+
+    ![after](a.png)
+""",
+)
+
 expect_fail("an empty description", "", 1)
 
 print("test_pr_evidence: PASS")

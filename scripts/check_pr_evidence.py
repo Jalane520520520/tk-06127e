@@ -32,6 +32,9 @@ HEADING = re.compile(
 # comment even without its `-->`.
 # A `===` or `---` line under a paragraph makes that paragraph a heading.
 UNDERLINE = re.compile(r"^ {0,3}(?:(?P<h1>=+)|-+)[ \t]*$")
+# Four spaces or a tab start code, except where they continue a list item.
+INDENTED_CODE = re.compile(r"^(?: {4}|\t)")
+LIST_ITEM = re.compile(r"^ {0,3}(?:[-+*]|\d{1,9}[.)])(?:[ \t]|$)")
 COMMENT_BLOCK = re.compile(r"^ {0,3}<!--")
 INLINE = re.compile(r"(?P<ticks>`+)|<!--.*?-->", re.DOTALL)
 # `\![..](..)` is an escaped `!` and a link, so `!` must not follow an odd
@@ -82,7 +85,7 @@ def inline(text):
 def blocks(body):
     """The description split into headings, paragraphs and code blocks."""
     lines = body.splitlines()
-    out, paragraph, i = [], [], 0
+    out, paragraph, i, in_list = [], [], 0, False
 
     def end_paragraph():
         if paragraph:
@@ -91,6 +94,10 @@ def blocks(body):
 
     while i < len(lines):
         line = lines[i]
+        if LIST_ITEM.match(line):
+            in_list = True
+        elif line.strip() and not line[0].isspace():
+            in_list = False
         opened = FENCE_OPEN.match(line)
         heading = HEADING.match(line)
         if opened:
@@ -123,6 +130,14 @@ def blocks(body):
             paragraph.clear()
             level = 1 if underline.group("h1") else 2
             out.append(Block(shown, prose, heading_level=level))
+        elif not paragraph and not in_list and INDENTED_CODE.match(line):
+            code = [line]
+            while i + 1 < len(lines) and (
+                INDENTED_CODE.match(lines[i + 1]) or not lines[i + 1].strip()
+            ):
+                i += 1
+                code.append(lines[i])
+            out.append(Block("\n".join(code).strip("\n")))
         elif line.strip():
             paragraph.append(line)
         else:
