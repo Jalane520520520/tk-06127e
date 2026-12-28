@@ -15,6 +15,10 @@ from urllib.parse import urlparse
 here = Path(__file__).parent
 BLANK = 'let BUILD = "";'
 BLANK_REPORT = 'let RPT_URL = "", RPT_TK = "";'
+# report_line 写出来的样子（json.dumps 会转义引号和反斜杠）；check_release 认 APK 里填过的那一行用它
+FILLED_REPORT = re.compile(
+    r'^let RPT_URL = "(?:[^"\\]|\\.)+", RPT_TK = "(?:[^"\\]|\\.)+";', re.M
+)
 REPORT_CONFIG = here / "report.local.json"
 PKG = here / "pkg"
 

@@ -96,9 +96,7 @@ if len(sys.argv) > 1:
     z = zipfile.ZipFile(apk)
     # APK 里的是 make_dist.py --package 填过地址和口令的：把那一行换回空的，其余应和 dist 逐字一样
     amain = z.read("assets/project/main.js").decode()
-    filled = re.search(
-        r'^let RPT_URL = "(?:[^"\\]|\\.)+", RPT_TK = "(?:[^"\\]|\\.)+";', amain, re.M
-    )
+    filled = make_dist.FILLED_REPORT.search(amain)
     ok("APK 内置 main.js 填了上报地址和口令", bool(filled))
     ok(
         "APK 内置 main.js = dist（除地址口令那一行）",
