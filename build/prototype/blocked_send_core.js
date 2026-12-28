@@ -22,10 +22,16 @@ function tapPoint(match, size) {
   return { x: match.x + Math.round(size.w / 2), y: match.y + Math.round(size.h / 2) };
 }
 
-// 连点器式：saved = 记下的 {w, h, btn, sticker}；screen = 现在的 {w, h}。
+// saved = 记下的 {w, h, btn, sticker}。两条路都靠它：没记全就不点，返回给司机看的话；记全了返回 ''。
+function setupMissing(saved) {
+  return saved && saved.btn && saved.sticker ? '' : '还没记位置：先运行 setup_positions.js';
+}
+
+// 连点器式：screen = 现在的 {w, h}。
 // 这条路点的时候看不到屏，所以屏幕大小一变（横屏、分屏）就不点，免得点到别的表情。
 function fixedPlan(saved, screen) {
-  if (!saved || !saved.btn || !saved.sticker) return { refuse: '还没记位置：先运行 setup_positions.js' };
+  var missing = setupMissing(saved);
+  if (missing) return { refuse: missing };
   if (saved.w !== screen.w || saved.h !== screen.h) return { refuse: '屏幕变了：重新运行 setup_positions.js' };
   return { btn: saved.btn, sticker: saved.sticker };
 }
@@ -47,4 +53,11 @@ function trialLine(route, n, steps, sent, fail) {
   return s;
 }
 
-module.exports = { blockVerdict: blockVerdict, tapPoint: tapPoint, fixedPlan: fixedPlan, chatChanged: chatChanged, trialLine: trialLine };
+module.exports = {
+  blockVerdict: blockVerdict,
+  tapPoint: tapPoint,
+  setupMissing: setupMissing,
+  fixedPlan: fixedPlan,
+  chatChanged: chatChanged,
+  trialLine: trialLine,
+};

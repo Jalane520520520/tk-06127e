@@ -4,7 +4,7 @@ var p = require('./phone_common.js');
 
 function tapPath(start) {
   var w = p.stopwatch(start);
-  var plan = core.fixedPlan(p.store.get('saved'), p.screen());
+  var plan = core.fixedPlan(p.saved(), p.screen());
   w.step('plan');
   if (plan.refuse) {
     toast(plan.refuse); // 不发的时候司机得知道为什么、下一步做什么，日志他看不到

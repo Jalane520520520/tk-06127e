@@ -16,6 +16,10 @@ const saved = { w: 1080, h: 2340, btn: { x: 980, y: 2250 }, sticker: { x: 410, y
 assert.deepEqual(core.fixedPlan(saved, { w: 1080, h: 2340 }), { btn: { x: 980, y: 2250 }, sticker: { x: 410, y: 1830 } });
 // Nothing saved yet: tell the driver to set it up, tap nothing.
 assert.deepEqual(core.fixedPlan(null, { w: 1080, h: 2340 }), { refuse: '还没记位置：先运行 setup_positions.js' });
+// Image route with nothing saved: same refusal, tap nothing (it needs the saved templates and panel spot).
+assert.equal(core.setupMissing(null), '还没记位置：先运行 setup_positions.js');
+assert.equal(core.setupMissing({ w: 1080, h: 2340, btn: { x: 980, y: 2250 } }), '还没记位置：先运行 setup_positions.js');
+assert.equal(core.setupMissing(saved), '');
 // Screen size changed (turned, split screen): the saved spot may be another sticker, so refuse.
 assert.deepEqual(core.fixedPlan(saved, { w: 2340, h: 1080 }), { refuse: '屏幕变了：重新运行 setup_positions.js' });
 // Sent check without reading WeChat: sampled chat-area colours before and after the tap.
