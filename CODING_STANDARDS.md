@@ -52,6 +52,8 @@ Apply every rule below to each hunk of the diff.
    `codebase-design`).
 7. Leave arguments you were handed unmutated.
 8. Take the clock as an argument where timing matters, so tests can fix it.
+   Everything slow (reading WeChat's screen, file writes, uploads) stays off
+   the tap path; do it before the tap or after it.
 9. Remove dead code and unreachable branches; git keeps the history.
 10. A product or design decision lives in an ADR in `docs/adr/`, not in a
     comment or a changelog comment in the code.
