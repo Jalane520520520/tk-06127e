@@ -78,13 +78,16 @@ def main(out):
     )
     adb("shell", *AUTOX_RUN, PH + "block_probe.js")
     wait_for("DONE block", 30)
+    taps = {}  # 每条路电脑真点了几下：表的分母
     for route in ("image", "fixed"):
         adb("shell", *AUTOX_RUN, PH + f"route_{route}.js")
         wait_for(f"ready route={route}", 30)
         center = circle_center(phone_log(), route)
         time.sleep(2)
+        taps[route] = 0
         for _ in range(TRIES):
             adb("shell", "input", "tap", *map(str, center))
+            taps[route] += 1
             time.sleep(GAP_S)
             if f"STOP route={route}" in phone_log():
                 break
@@ -96,7 +99,7 @@ def main(out):
     result = (
         summarize_routes.block_line(text)
         + "\n\n"
-        + summarize_routes.table(summarize_routes.summarize(text))
+        + summarize_routes.table(summarize_routes.summarize(text), taps)
         + "\n"
     )
     (out / "结果.md").write_text(result, encoding="utf-8")
