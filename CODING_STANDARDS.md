@@ -42,8 +42,9 @@ Apply every rule below to each hunk of the diff.
 2. A boolean reads as a question: `is`, `has`, `can`.
 3. State lives once; derive the rest. A value that can be worked out is not
    stored beside its source.
-4. A fixed number about the screen (a size, an offset, a wait) lives in one
-   named place, with where it was measured.
+4. A WeChat layout guess or fixed number about the screen (a position, a size,
+   an offset, a node id, a wait) lives in one named place and says which WeChat
+   version it was measured on.
 5. Enumerations (result kinds, step names) live in one place, not as string
    literals repeated across the file.
 6. Design deep modules: a lot of behaviour behind a small interface, testable
