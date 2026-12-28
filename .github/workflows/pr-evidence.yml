@@ -28,7 +28,7 @@ jobs:
           sparse-checkout: scripts/check_pr_evidence.py
           sparse-checkout-cone-mode: false
           persist-credentials: false
-      - name: The description has Before/After evidence
+      - name: The description has evidence
         # The body goes through the environment, never into the script text.
         env:
           PR_BODY: ${{ github.event.pull_request.body }}

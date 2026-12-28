@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""scripts/check_pr_evidence.py 的检查：PR 描述的 ## Evidence 里要有 Before、After 和截图或命令输出。
+"""scripts/check_pr_evidence.py 的检查：PR 描述的 ## Evidence 里要有截图或命令输出。
 跑法跟 CI 一样：描述放在环境变量 PR_BODY 里交给脚本。
 用法：python3 test_pr_evidence.py    退出码 0 = 过
 """
@@ -95,7 +95,7 @@ expect_fail(
   **After:** it is fast now
 """
     + MERGE_DANGER,
-    3,
+    2,
 )
 
 expect_fail(
@@ -106,11 +106,11 @@ expect_fail(
 """
     + MERGE_DANGER
     + f"\n{FENCE}\n$ make check\nall passed\n{FENCE}\n",
-    3,
+    2,
 )
 
-expect_fail(
-    "Evidence with output but no Before",
+expect_pass(
+    "output without the words Before/After passes: wording is not proof",
     f"""## Evidence
 
 **After:**
@@ -120,7 +120,6 @@ $ make -C build check
 make check: all passed
 {FENCE}
 """,
-    2,
 )
 
 expect_fail(
@@ -137,7 +136,7 @@ expect_fail(
 
 <!-- ![after](/tmp/evidence/after.png) -->
 """,
-    3,
+    2,
 )
 
 expect_fail(
@@ -190,13 +189,13 @@ expect_fail(
 {FENCE}
 {FENCE}
 """,
-    3,
+    2,
 )
 
 expect_fail(
-    "no Before/After and no evidence names both rules",
+    "prose with no picture and no output fails",
     "## Evidence\n\nIt works.\n",
-    "2 and 3",
+    2,
 )
 
 expect_pass(
@@ -265,7 +264,7 @@ Door two-way
 blast small
 {FENCE}
 """,
-    3,
+    2,
 )
 
 expect_pass(
@@ -286,7 +285,7 @@ expect_fail(
 
 **Before:** `![b](b.png)` **After:** `<img src="a.png">`
 """,
-    3,
+    2,
 )
 
 expect_fail(
@@ -295,7 +294,7 @@ expect_fail(
 
 `<!--` here <!-- **Before:** ![b](b.png) **After:** ![a](a.png) -->
 """,
-    "2 and 3",
+    2,
 )
 
 expect_fail("an empty description", "", 1)

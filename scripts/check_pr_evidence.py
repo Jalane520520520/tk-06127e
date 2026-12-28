@@ -5,8 +5,10 @@ screenshots are S tier, command output is A tier, nothing else counts. Only the
 `## Evidence` section is read, so a diagram in `## Summary` does not pass it.
 
   1. there is a `## Evidence` section
-  2. it says Before and After
-  3. it has a picture, or a ``` block with a command and its output
+  2. it has a picture, or a ``` block with a command and its output
+
+This is only the floor. Whether the evidence proves this PR's own change is
+a judgement, so the reviewer checks it (CODING_STANDARDS.md, Tests and commits).
 
 The description arrives in the PR_BODY environment variable, never in the
 script text, so nothing a PR author writes can run here.
@@ -136,23 +138,18 @@ def is_output_block(block):
 
 
 def missing_rules(body):
-    """Which of rules 1-3 the description breaks; empty when it passes."""
+    """Which of rules 1-2 the description breaks; empty when it passes."""
     section = evidence_section(body)
     if section is None:
         return ["1"]
-    text = "\n".join(block.shown for block in section)
-    missing = []
-    if not (re.search(r"\bBefore\b", text) and re.search(r"\bAfter\b", text)):
-        missing.append("2")
     if not any(PICTURE.search(b.prose) or is_output_block(b) for b in section):
-        missing.append("3")
-    return missing
+        return ["2"]
+    return []
 
 
 MESSAGES = {
     "1": "no '## Evidence' section",
-    "2": "the Evidence section does not say both Before and After",
-    "3": "the Evidence section has no picture and no ``` block with a command and its output",
+    "2": "the Evidence section has no picture and no ``` block with a command and its output",
 }
 
 
