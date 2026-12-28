@@ -1,0 +1,35 @@
+name: pr evidence
+
+# Fails a pull request whose description lacks S or A tier evidence between
+# `## Evidence` and the next `## ` heading. The rule is in
+# scripts/check_pr_evidence.py.
+#
+# Its own workflow, not a job in checks.yml: editing the description re-runs
+# only this check (seconds), never the full `make -C build check`.
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-evidence-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  evidence:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/check_pr_evidence.py
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: The description has evidence
+        # The body goes through the environment, never into the script text.
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: python3 -I scripts/check_pr_evidence.py

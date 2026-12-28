@@ -4,7 +4,9 @@ The review rules for this repo: judgement calls only. Tests on the fake phone,
 95% line coverage of `main.js`, lint (`build/lint.js`, ruff), formatting
 (prettier, ruff format) and the release checks (`build/check_release.py`:
 version, BUILD stamp, dist rebuilt) are already enforced by `make -C build check`
-and CI (`.github/workflows/checks.yml`); leave those to the tools.
+and CI (`.github/workflows/checks.yml`), and a PR's `## Evidence` having a
+picture or a ``` output block by `.github/workflows/pr-evidence.yml`; leave
+those to the tools.
 
 Apply every rule below to each hunk of the diff.
 
@@ -55,3 +57,8 @@ server (`build/loader.js`), so a script change reaches every client phone.
    phone (`build/fake_phone.js`), not its internals. Build and fix test-first
    with Matt's `tdd` skill.
 2. A commit does one thing and says why.
+3. A PR's evidence proves this PR's own change: a screenshot of the real app,
+   or the output of a test that fails without the change and passes with it.
+   Test names in prose, a bare "all passed", or output that would look the
+   same without the change are no evidence; say what is missing (Jalane,
+   12-28).
