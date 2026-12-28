@@ -168,31 +168,30 @@ def is_output_block(block):
     return block.fence.startswith("`") and len(lines) >= 2
 
 
-def missing_rules(body):
-    """Which of rules 1-2 the description breaks; empty when it passes."""
+NO_SECTION = "rule 1: no '## Evidence' section"
+NO_EVIDENCE = (
+    "rule 2: the Evidence section has no picture "
+    "and no ``` block with a command and its output"
+)
+
+
+def broken_rule(body):
+    """The first rule the description breaks, or None when it passes."""
     section = evidence_section(body)
     if section is None:
-        return ["1"]
+        return NO_SECTION
     if not any(PICTURE.search(b.prose) or is_output_block(b) for b in section):
-        return ["2"]
-    return []
-
-
-MESSAGES = {
-    "1": "no '## Evidence' section",
-    "2": "the Evidence section has no picture and no ``` block with a command and its output",
-}
+        return NO_EVIDENCE
+    return None
 
 
 def main():
-    missing = missing_rules(os.environ.get("PR_BODY", ""))
-    if not missing:
+    broken = broken_rule(os.environ.get("PR_BODY", ""))
+    if broken is None:
         print("PR evidence: OK")
         return 0
-    rules = " and ".join(missing)
-    reasons = "; ".join(MESSAGES[m] for m in missing)
     print(
-        f"::error::PR description fails rule {rules}: {reasons}. "
+        f"::error::PR description fails {broken}. "
         "See .agents/skills/pr/SKILL.md, Evidence."
     )
     return 1
