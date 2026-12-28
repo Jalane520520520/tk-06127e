@@ -12,6 +12,7 @@ function tapped(r) {
 }
 
 function runCircle(route, tapPath) {
+  auto.waitFor(); // press() 是无障碍手势：没开就等司机开，不然第一下就在点的线程里出错、圆从此不动
   p.askCapture();
   var sticker = p.template('sticker');
   var w = floaty.rawWindow(
