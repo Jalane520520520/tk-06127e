@@ -44,22 +44,10 @@ name: Agent — Implement A Spec
 #   The workflow has no memory between runs; the queue on GitHub is the state.
 #   That is the trick — the issues are the program counter.
 #
-# WHAT IT IS POINTED AT: ADMIN PLATFORM ANALYTICS
+# WHAT IT IS POINTED AT
 #
-#   The spec this was built for is the admin platform analytics rollup: revenue
-#   and enrolment reporting for the whole platform, over a date range, over the
-#   `purchases`, `refunds`, `courses` and `enrollments` tables that are already
-#   there. Per-course revenue net of refunds, per-instructor rollups, and a
-#   month-by-month trend, read by an admin and nobody else.
-#
-#   ⚠ `purchases.created_at` and `courses.instructor_id` have NO INDEX, and
-#   this workflow is not allowed to add one. Every date-ranged report the queue
-#   builds is therefore a full scan, and it gets slower with every seeded row.
-#   That is not an oversight and it is not yours to tidy up: the slow-query
-#   detector later in this section is supposed to find it, file its own ticket
-#   about it, and hand that ticket back to this same queue. Fix it now and you
-#   have nothing for the detector to find. The prompt below says so to the
-#   agent, in as many words.
+#   Whichever open issue carries the `agent:implement-spec` label: a 一步点
+#   spec written with the to-spec skill.
 #
 # WHAT IT NEEDS
 #
@@ -438,10 +426,18 @@ jobs:
           npm install -g agent-browser@0.27.0
           agent-browser install
 
-      - name: Migrate and seed the database
-        run: |
-          npm run db:migrate
-          npm run db:seed
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Install the checking tools
+        # The same tools CI uses, so `make -C build check` runs here too.
+        run: bash scripts/agent-setup.sh
 
       - name: Claim the ticket
         # Moving the label first is what stops a cron tick that lands during a
@@ -491,12 +487,6 @@ jobs:
           git config user.email "agent-factory[bot]@users.noreply.github.com"
           git checkout -b "$BRANCH"
           echo "base=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-          # Same as agent-implement.yml: the agent commits through the repo's
-          # pre-commit hook, which `npm ci` installed. Fail if it did not.
-          if [ "$(git config core.hooksPath)" != ".husky/_" ]; then
-            echo "::error::The pre-commit hook is not installed (core.hooksPath is '$(git config core.hooksPath)')."
-            exit 1
-          fi
 
       - name: Build the ticket
         env:
