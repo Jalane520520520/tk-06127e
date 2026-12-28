@@ -101,7 +101,7 @@ function rptStep() {
   let t = Date.now();
   if (t < rptNext) return;
   // 「已注入」每 5 分钟最多快送一次，失败每 60 秒最多一次；启动/诊断 3 秒内送
-  // 0.33 测试机：失败行马上传，不等 3 秒、不受 60 秒一次的限制
+  // 0.33 测试机：我们在 Mac 上边试边看服务器，失败行晚 3 秒到就对不上刚做的那一步；3 秒合并、60 秒一次只为客户手机
   let failNow = testPhone && rptWant === "fail";
   let due = rptWant && (failNow || t - rptWantAt >= 3000) && !(rptWant === "ok" && t - rptLastOk < 300000) && !(rptWant === "fail" && !testPhone && t - rptLastTry < 60000);
   if (!(due || t - rptLastTry >= 600000 || (rptMore && t - rptLastTry >= 3000))) return;
