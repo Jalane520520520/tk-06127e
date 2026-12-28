@@ -375,6 +375,18 @@ expect_pass(
 """,
 )
 
+expect_fail(
+    "a ~~~ block is not a ``` output block",
+    """## Evidence
+
+~~~
+$ make -C build check
+make check: all passed
+~~~
+""",
+    2,
+)
+
 expect_fail("an empty description", "", 1)
 
 print("test_pr_evidence: PASS")

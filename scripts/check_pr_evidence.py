@@ -163,7 +163,8 @@ def evidence_section(body):
 
 
 def is_output_block(block):
-    # A command and its output: at least two non-blank lines.
+    # A command and its output need two non-blank lines. Only ``` counts, as
+    # ticket #16 names it, so a ~~~ or indented block does not.
     lines = [line for line in block.shown.splitlines() if line.strip()]
     return block.fence.startswith("`") and len(lines) >= 2
 
