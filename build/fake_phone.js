@@ -84,6 +84,11 @@ function createPhone(opts = {}) {
     intents: [],
     exited: false,
     windows: [],
+    title: '群聊', // 聊天页顶上的标题（远程「测试发送」只在文件传输助手里发）
+    remote: { on: false, queue: [], results: [], polls: [], tokens: [] }, // 我们服务器上的远程线
+    shotAllow: true, // 司机在安卓「允许截图」框里点允许
+    shotAsks: 0,
+    swipes: [],
   };
   const name = (zh, en) => (s.zh ? zh : en);
   const shown = () => s.front === MM;
@@ -223,6 +228,7 @@ function createPhone(opts = {}) {
     button = makeButton(gen);
     chatList = makeList(gen, rows);
   };
+  const titleNode = node({ cls: 'android.widget.TextView', text: () => s.title, rect: () => [200, s.win[0] + 60, 800, s.win[0] + 160] });
   const root = node({
     cls: 'android.widget.FrameLayout',
     kids: () => {
@@ -230,6 +236,7 @@ function createPhone(opts = {}) {
       if (s.page !== 'chat') return [node({ desc: () => '通讯录' })];
       if (s.clock < s.chatReadyAt) return [];
       return [
+        titleNode,
         chatList,
         node({ cls: 'android.widget.EditText' }),
         button,
@@ -366,7 +373,9 @@ function createPhone(opts = {}) {
     setColor(c) {
       this.color = c;
     }
-    setStroke() {}
+    setStroke(width, color) {
+      this.stroke = color;
+    }
     setShape() {}
     setCornerRadius() {}
   }
@@ -394,6 +403,13 @@ function createPhone(opts = {}) {
     Date: FakeDate,
     sleep,
     press,
+    swipe: (...a) => (s.swipes.push(a), true),
+    images: {
+      requestScreenCapture: () => (s.shotAsks++, s.shotAllow),
+      captureScreen: () => ({ getWidth: () => 1080, getHeight: () => 2340 }),
+      scale: (img, fx, fy) => ({ size: [img.getWidth() * fx, img.getHeight() * fy], recycle() {} }),
+      toBase64: (img, format, quality) => `${format}:${quality}:${img.size.join('x')}`,
+    },
     exit: () => (s.exited = true),
     setInterval: (fn, ms) => intervals.push({ fn, ms, next: s.clock + ms }),
     setTimeout: (fn, ms) => timeouts.push({ fn, at: s.clock + ms }),
@@ -478,18 +494,35 @@ function createPhone(opts = {}) {
       },
     },
     http: {
-      postJson: (url, body) => {
+      postJson: (url, body, o) => {
         if (s.status === 'offline') throw new Error('network down');
+        if (url.includes('/yb/remote/')) return remoteServer(url, body, o);
         s.posts.push({ url, body, status: s.status });
         return { statusCode: s.status };
       },
     },
   };
+  // 我们的服务器上远程线那一头：开关、命令队列、收结果
+  function remoteServer(url, body, o) {
+    const R = s.remote;
+    const reply = (code, obj) => ({ statusCode: code, body: { json: () => obj, string: () => JSON.stringify(obj) } });
+    R.tokens.push((o && o.headers && o.headers['X-Token']) || '');
+    if (url.endsWith('/poll')) {
+      R.polls.push({ t: s.clock, dev: body.dev });
+      return reply(200, { on: R.on, cmds: R.on ? R.queue.splice(0) : [] });
+    }
+    if (url.endsWith('/result')) {
+      R.results.push(body);
+      return reply(200, { ok: true });
+    }
+    return reply(404, { ok: false });
+  }
   vm.createContext(ctx);
   LOADED.script.runInContext(ctx);
   // main.js 里线程的登记顺序：回传、出现时间、点击工作线程、预热，之后才是弹窗
-  const [report, appear, worker, warmup, refind] = threads; // refind = 0.31 换群后重找按钮
-  let done = refind ? 5 : 4;
+  // refind = 0.31 换群后重找按钮；remoteLine = 0.33 远程线（只有名单里的手机才有）
+  const [report, appear, worker, warmup, refind, remoteLine] = threads;
+  let done = threads.length;
   turn(warmup, Infinity);
 
   let ticks = 0;
@@ -501,6 +534,7 @@ function createPhone(opts = {}) {
       turn(worker, Infinity);
       turn(appear, 0);
       if (refind && ticks % 5 === 0) turn(refind, 0);
+      if (remoteLine) turn(remoteLine, 0);
       if (ticks % 25 === 0) turn(report, 1);
       for (const i of intervals) if (s.clock >= i.next) ((i.next = s.clock + i.ms), i.fn());
       for (const t of timeouts.splice(0)) s.clock >= t.at ? t.fn() : timeouts.push(t);
@@ -554,6 +588,14 @@ function createPhone(opts = {}) {
     // 最后一条自己的消息旁出现红色「重发」
     failLast: () => rows.at(-1).mark.push(node({ desc: () => '重发' })),
     circle: () => tile().b.text,
+    circleRing: () => tile().b.background.stroke,
+    // 终端那头：在服务器上给这台手机排一条命令，返回命令编号
+    remoteCmd(cmd, ...args) {
+      const id = 'c' + (s.remote.queue.length + s.remote.results.length + 1) + '_' + s.clock;
+      s.remote.queue.push({ id, cmd, args });
+      return id;
+    },
+    remoteResult: (id) => s.remote.results.find((r) => r.id === id),
     switchText: () => tile().s.text,
     log: () => disk.files[LOG] || '',
     stored: (k) => (k in disk.kv ? JSON.parse(disk.kv[k]) : undefined),

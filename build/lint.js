@@ -24,6 +24,8 @@ const phone = [
   'exit',
   'toast',
   'descMatches',
+  'images',
+  'swipe',
 ];
 const rules = Object.fromEntries(
   [
