@@ -22,6 +22,10 @@ _Avoid_: 表情面板 (in English text), emoji keyboard
 
 ## Finding and fixing problems
 
+**Fake phone**:
+The Node stand-in (`build/fake_phone.js`) that runs the whole script against a pretend Android, WeChat, server and clock; `make -C build check` runs on it.
+_Avoid_: emulator, simulator, mock phone
+
 **Log**:
 What a phone running 一步点 sends back to our server about each tap, start and failure, tied to one physical phone.
 _Avoid_: report, failure report
