@@ -638,10 +638,19 @@ function remoteNums(a, min, max) {   // 只收数字；个数不对或有别的�
   for (let i = 0; i < a.length; i++) if (typeof a[i] !== "number" || !isFinite(a[i])) return null;
   return a.map(Math.round);
 }
-function remoteSpot(x, y) {   // 远程点的位置能不能点：屏幕外、或在我们的圆和开关上（会替司机发表情/开关）都不点
+// 表情面板开着时（按钮显示「键盘」），面板占按钮下沿到窗口底：远程点到那里会往当前聊天发表情（客户规则 1）
+function stickerPanelSpan() {
+  let b = byId("btn", RE_BTN_ANY) || byDesc("btn", RE_BTN_ANY);
+  if (!b || RE_STICKER_BTN.test(desc(b)) || !b.isVisibleToUser()) return null;
+  let wr = winRect(b);
+  return wr ? { top: rectOf(b).bottom, bottom: wr.bottom } : null;
+}
+function remoteSpot(x, y) {   // 远程点的位置能不能点：屏幕外、在我们的圆和开关上、在微信表情面板上（都会发表情/开关）都不点
   if (x < 0 || y < 0 || x >= device.width || y >= device.height) return "在屏幕外";
   let tx = w.getX(), ty = w.getY();
   if (x >= tx && y >= ty && x < tx + w.tile.getWidth() && y < ty + w.tile.getHeight()) return "在一步点的圆上，不点（会发表情）";
+  let p = stickerPanelSpan();
+  if (p && y >= p.top && y <= p.bottom) return "在微信表情面板上，不点（会发表情）";
   return "";
 }
 let REMOTE_BAD = Object.freeze({ ok: false, out: "参数不对" });   // 每个坏参数的命令都回这一份，冻住免得哪次回结果改了它

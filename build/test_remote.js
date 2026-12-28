@@ -108,6 +108,24 @@ test('swipe：从一点划到另一点；起点或终点在圆上就不划', () 
   assert.equal(p.s.swipes.length, 1);
 });
 
+test('tap / swipe：微信表情面板开着时不点也不划到面板上（会往随便哪个群发表情）', () => {
+  const p = remotePhone();
+  p.user.openStickers();
+  p.run(1000);
+  // 假手机的面板：按钮下沿往下到窗口底；第 1 个表情格在按钮上沿 +150..370、x 290..540
+  const btnTop = p.s.win[1] - 150 - Math.min(800, Math.round((p.s.win[1] - p.s.win[0]) * 0.42));
+  const sticker = [415, btnTop + 260];
+  const r = ask(p, 'tap', ...sticker);
+  assert.equal(r.ok, false);
+  assert.match(r.out, /表情面板/);
+  assert.equal(ask(p, 'swipe', ...sticker, ...sticker, 50).ok, false);
+  assert.equal(ask(p, 'swipe', 540, 600, ...sticker).ok, false);
+  assert.deepEqual(p.s.presses, []);
+  assert.deepEqual(p.s.swipes, []);
+  assert.deepEqual(p.s.sent, []);
+  assert.equal(ask(p, 'tap', 540, 600).ok, true, '面板上面的聊天区照样能点');
+});
+
 test('只认固定命令：别的命令、坏数字、代码都不跑', () => {
   const p = remotePhone();
   globalThis.pwned = false;
