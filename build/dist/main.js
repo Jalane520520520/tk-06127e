@@ -8,7 +8,7 @@
 let VERSION = "0.33";   // 0.31 + 测试环境（工单 #6、#12）：名单里的手机多记点击细节、失败马上传、有远程线；别的手机同 0.31（0.32 撤掉）
 // 0.30: 日志修复：记表情出现时间/发送失败；没传成的行下次补传；时间带日期；失败行快传
 // 脚本身份：make_dist.py 打包时把整份内容的哈希前 8 位填进下面这行（直接跑源码时是空的，日志显示「源码」）。启动日志和上报都带它。必须在 diagEnv() 之前。
-let BUILD = "b86ca1fc";
+let BUILD = "c3d4e1ba";
 let Geometry = (function () { let module = { exports: {} };
 // Pure geometry, shared by the phone script and Node regression tests.
 // top: emoji/keyboard button's current top; previousTop: its top one poll earlier.
@@ -670,7 +670,7 @@ function remoteSpot(x, y) {   // 远程点的位置能不能点：屏幕外、�
   if (x >= tx && y >= ty && x < tx + w.tile.getWidth() && y < ty + w.tile.getHeight()) return "在一步点的圆上，不点（会发表情）";
   return "";
 }
-let REMOTE_BAD = { ok: false, out: "参数不对" };
+let REMOTE_BAD = Object.freeze({ ok: false, out: "参数不对" });   // 每个坏参数的命令都回这一份，冻住免得哪次回结果改了它
 function remoteCmd(cmd, a, id) {
   let n, why;
   if (cmd === "info") return { ok: true, out: remoteInfo() };

@@ -644,7 +644,7 @@ function remoteSpot(x, y) {   // 远程点的位置能不能点：屏幕外、�
   if (x >= tx && y >= ty && x < tx + w.tile.getWidth() && y < ty + w.tile.getHeight()) return "在一步点的圆上，不点（会发表情）";
   return "";
 }
-let REMOTE_BAD = { ok: false, out: "参数不对" };
+let REMOTE_BAD = Object.freeze({ ok: false, out: "参数不对" });   // 每个坏参数的命令都回这一份，冻住免得哪次回结果改了它
 function remoteCmd(cmd, a, id) {
   let n, why;
   if (cmd === "info") return { ok: true, out: remoteInfo() };
