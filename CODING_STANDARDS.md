@@ -4,7 +4,9 @@ The review rules for this repo: judgement calls only. Tests on the fake phone,
 95% line coverage of `main.js`, lint (`build/lint.js`, ruff), formatting
 (prettier, ruff format) and the release checks (`build/check_release.py`:
 version, BUILD stamp, dist rebuilt) are already enforced by `make -C build check`
-and CI (`.github/workflows/checks.yml`); leave those to the tools.
+and CI (`.github/workflows/checks.yml`), and a PR's `## Evidence` having a
+picture or a ``` output block by `.github/workflows/pr-evidence.yml`; leave
+those to the tools.
 
 Apply every rule below to each hunk of the diff.
 
