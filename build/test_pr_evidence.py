@@ -281,6 +281,15 @@ $ grep -c '<!--' body.md
 )
 
 expect_fail(
+    "a picture shown as code is not a picture",
+    """## Evidence
+
+**Before:** `![b](b.png)` **After:** `<img src="a.png">`
+""",
+    3,
+)
+
+expect_fail(
     "a comment after a code span that shows <!-- is still a comment",
     """## Evidence
 

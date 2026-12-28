@@ -144,7 +144,7 @@ def missing_rules(body):
     missing = []
     if not (re.search(r"\bBefore\b", text) and re.search(r"\bAfter\b", text)):
         missing.append("2")
-    if not any(PICTURE.search(b.shown) or is_output_block(b) for b in section):
+    if not any(PICTURE.search(b.prose) or is_output_block(b) for b in section):
         missing.append("3")
     return missing
 
