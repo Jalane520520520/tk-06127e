@@ -3,16 +3,16 @@ var core = require('./blocked_send_core.js');
 var p = require('./phone_common.js');
 
 function tapPath(start) {
-  var w = p.stopwatch(start);
+  var clock = p.stopwatch(start);
   var plan = core.fixedPlan(p.saved(), p.screen());
-  w.step('plan');
-  if (plan.refuse) return { steps: w.steps, fail: { step: 'plan', why: plan.refuse } };
+  clock.step('plan');
+  if (plan.refuse) return { steps: clock.steps, fail: { step: 'plan', why: plan.refuse } };
   press(plan.btn.x, plan.btn.y, 1);
-  w.step('tap_btn');
+  clock.step('tap_btn');
   sleep(p.WX.panelWaitMs); // 面板没出来就点，会点到输入框或聊天里
-  w.step('panel');
+  clock.step('panel');
   press(plan.sticker.x, plan.sticker.y, 1);
-  w.step('tap_sticker');
-  return { steps: w.steps };
+  clock.step('tap_sticker');
+  return { steps: clock.steps };
 }
 require('./circle.js').runCircle('fixed', tapPath);

@@ -15,23 +15,23 @@ var BAR_TOP = Math.round(device.height * p.WX.btnBarTop);
 var BAR = [0, BAR_TOP, device.width, device.height - BAR_TOP];
 
 function tapPath(start) {
-  var w = p.stopwatch(start);
+  var clock = p.stopwatch(start);
   var missing = core.setupMissing(BTN && STICKER ? p.saved() : null);
-  w.step('plan');
-  if (missing) return { steps: w.steps, fail: { step: 'plan', why: missing } };
+  clock.step('plan');
+  if (missing) return { steps: clock.steps, fail: { step: 'plan', why: missing } };
   var region = p.stickerRegion();
-  var b = core.tapPoint(p.findIn(captureScreen(), BTN, BAR), BTN_SIZE);
-  w.step('find_btn');
-  if (!b) return { steps: w.steps, fail: { step: 'find_btn', why: '没认出表情按钮：收起表情面板再点' } };
-  press(b.x, b.y, 1);
-  w.step('tap_btn');
-  var hit = null;
+  var btnAt = core.tapPoint(p.findIn(captureScreen(), BTN, BAR), BTN_SIZE);
+  clock.step('find_btn');
+  if (!btnAt) return { steps: clock.steps, fail: { step: 'find_btn', why: '没认出表情按钮：收起表情面板再点' } };
+  press(btnAt.x, btnAt.y, 1);
+  clock.step('tap_btn');
+  var stickerAt = null;
   var waited = p.now();
-  while (!hit && p.now() - waited < p.WX.panelMaxMs) hit = core.tapPoint(p.findIn(captureScreen(), STICKER, region), STICKER_SIZE);
-  w.step('panel');
-  if (!hit) return { steps: w.steps, fail: { step: 'panel', why: p.WX.panelMaxMs + 'ms内没认出车牌表情：重新记位置再试' } };
-  press(hit.x, hit.y, 1);
-  w.step('tap_sticker');
-  return { steps: w.steps };
+  while (!stickerAt && p.now() - waited < p.WX.panelMaxMs) stickerAt = core.tapPoint(p.findIn(captureScreen(), STICKER, region), STICKER_SIZE);
+  clock.step('panel');
+  if (!stickerAt) return { steps: clock.steps, fail: { step: 'panel', why: p.WX.panelMaxMs + 'ms内没认出车牌表情：重新记位置再试' } };
+  press(stickerAt.x, stickerAt.y, 1);
+  clock.step('tap_sticker');
+  return { steps: clock.steps };
 }
 require('./circle.js').runCircle('image', tapPath);
