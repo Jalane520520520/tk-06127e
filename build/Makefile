@@ -1,6 +1,6 @@
 # 一步点：一条命令验全部。只检查、不改文件、不发布。改格式用 make format。
 .PHONY: check test coverage lint format-check format release-check
-PY = *.py ../scripts/check_pr_evidence.py
+PY = *.py ../scripts/*.py
 export PYTHONDONTWRITEBYTECODE = 1
 
 check: test coverage lint format-check release-check
