@@ -22,7 +22,9 @@ server (`build/loader.js`), so a script change reaches every client phone.
    One exception (Jalane, 12-28): our own test sends from the terminal
    (`yb.py … send-test`) are allowed, only on a phone in `TEST_PHONES`, only
    into 文件传输助手. Remote `tap`/`swipe` must never land on the circle or
-   the sticker panel.
+   the sticker panel. When WeChat is unreadable and the panel can't be found,
+   remote taps stay allowed (Jalane, 12-28): only test phones have the
+   Remote line, and the person at the terminal keeps off the panel.
 2. The tap must not wait: no extra delay between the driver's tap and the
    sticker (「点一下子下不能有延迟」). Any new wait on the tap path is a
    finding; say the measured or expected milliseconds in the PR.
