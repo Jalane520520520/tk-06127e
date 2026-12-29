@@ -22,10 +22,10 @@ mkdir -p "$EV"
 die() { echo "FAIL: $*"; exit 1; }
 yb() { (cd "$WORK" && python3 "$YB" "$PHONE" "$@"); }
 
-to_png() {   # $1 jpg in, $2 png out
-  if command -v sips >/dev/null; then sips -s format png "$1" --out "$2" >/dev/null
-  elif command -v convert >/dev/null; then convert "$1" "$2"
-  else cp "$1" "${2%.png}.jpg"; fi
+to_png() {   # $1 jpg in, $2 png out; prints the file it wrote (a .jpg when no converter exists)
+  if command -v sips >/dev/null; then sips -s format png "$1" --out "$2" >/dev/null && echo "$2"
+  elif command -v convert >/dev/null; then convert "$1" "$2" && echo "$2"
+  else cp "$1" "${2%.png}.jpg" && echo "${2%.png}.jpg"; fi
 }
 
 need() {
@@ -74,8 +74,8 @@ shot() {   # $1 name
   local out; out=$(yb shot) || { echo "$out"; return 1; }
   local jpg; jpg=$(ls "$WORK"/shot_*.jpg 2>/dev/null | head -1)
   [ -n "$jpg" ] || { echo "$out"; return 1; }
-  to_png "$jpg" "$EV/${RUN}_$name.png"; rm -f "$jpg"
-  echo "$EV/${RUN}_$name.png"
+  to_png "$jpg" "$EV/${RUN}_$name.png" || return 1
+  rm -f "$jpg"
 }
 
 send() {

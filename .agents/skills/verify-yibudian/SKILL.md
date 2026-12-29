@@ -44,7 +44,7 @@ Run it first, and again whenever anything looks off.
 | Action | Command | What you see |
 |---|---|---|
 | One test send | `verify.sh send` | Screenshot before, `yb.py send-test`, screenshot after, last 40 log lines. Passes only if the app logged `出现 …`, meaning WeChat showed our new message. |
-| Screenshot | `verify.sh shot <name>` | PNG in `$YB_EVIDENCE`. Uses ADB if `YB_SERIAL` is set and attached, otherwise the Remote line. On 0.33/0.34 a Remote-line `shot` hung the whole Remote line on the 9X after 允许 (12-29). Until that's fixed, set `YB_SERIAL` for screenshots, and reopen 一步点 if `state` stops updating. |
+| Screenshot | `verify.sh shot <name>` | PNG in `$YB_EVIDENCE` (a JPG when neither `sips` nor ImageMagick is installed; the printed path is the real file). Uses ADB if `YB_SERIAL` is set and attached, otherwise the Remote line. On 0.33/0.34 a Remote-line `shot` hung the whole Remote line on the 9X after 允许 (12-29). Until that's fixed, set `YB_SERIAL` for screenshots, and reopen 一步点 if `state` stops updating. |
 | Wake the line | `verify.sh on` | The phone polls every 2 s, not every 30 s. `cleanup` turns it off again. |
 | Raw commands | `python3 build/yb.py <phone> info / logs 80 / tap x y / swipe …` | Run from a scratch directory, because `shot` writes a JPG into the current directory. |
 
