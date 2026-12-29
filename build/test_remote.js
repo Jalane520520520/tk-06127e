@@ -170,6 +170,28 @@ test('open-wechat：打开微信（远程线没人在手机旁时用）；back�
   assert.equal(ask(p, 'open-wechat', 1).ok, false, '不收参数');
 });
 
+test('reload：从 Gitee 下最新脚本、先回结果再启动新的一份（没人在手机旁也能换版本）', () => {
+  const p = remotePhone();
+  const r = ask(p, 'reload');
+  assert.equal(r.ok, true);
+  assert.match(r.out, /0\.99/);
+  assert.equal(p.s.gets.length, 1);
+  assert.match(p.s.gets[0], /^https:\/\/raw\.giteeusercontent\.com\/Jalane\/yibudian-script\/raw\/master\/main\.js\?t=/);
+  assert.equal(p.s.execs.length, 1);
+  assert.equal(p.s.execs[0].code, p.s.gitee.body);
+});
+
+test('reload：下载失败或下来的不是脚本 → 不换，照旧跑', () => {
+  const p = remotePhone();
+  p.s.gitee = { statusCode: 404, body: 'Not Found' };
+  const r = ask(p, 'reload');
+  assert.equal(r.ok, false);
+  p.s.gitee = { statusCode: 200, body: '<html>维护中</html>' };
+  assert.equal(ask(p, 'reload').ok, false);
+  assert.equal(p.s.execs.length, 0);
+  assert.equal(ask(p, 'reload', 1).ok, false, '不收参数');
+});
+
 test('shot：第一次先要司机点安卓的「允许」，之后直接截；回缩小的 jpg', () => {
   const p = remotePhone();
   const first = ask(p, 'shot');

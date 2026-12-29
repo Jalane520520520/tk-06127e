@@ -685,13 +685,32 @@ function remoteCmd(cmd, a, id) {
     let ok = app.launchPackage(MM);
     return { ok: !!ok, out: ok ? "打开了微信" : "打不开微信" };
   }
+  if (cmd === "reload") {
+    if (!remoteNums(a, 0, 0)) return REMOTE_BAD;
+    return remoteReload(id);
+  }
   if (cmd === "back") {
     if (!remoteNums(a, 0, 0)) return REMOTE_BAD;
     let ok = back();
     return { ok: ok !== false, out: "按了返回" };
   }
   if (cmd === "send-test") return remoteSendTest(id);
-  return { ok: false, out: "不认识的命令 " + cmd + "（只认 info shot logs tap swipe send-test open-wechat back）" };
+  return { ok: false, out: "不认识的命令 " + cmd + "（只认 info shot logs tap swipe send-test open-wechat back reload）" };
+}
+// reload（12-29）：没人在手机旁也能换到 Gitee 上的新版本。只从下面这个固定网址下（和 loader 同一个），
+// 远程线只给命令名、不给代码。先回结果，再启动新的一份；新的一份启动时广播 yibudian_quit，这一份自己退出
+let RAW_URL = "https://raw.giteeusercontent.com/Jalane/yibudian-script/raw/master/main.js";
+function remoteReload(id) {
+  let r;
+  try { r = http.get(RAW_URL + "?t=" + Date.now(), { headers: { "Cache-Control": "no-cache" } }); }
+  catch (e) { return { ok: false, out: "下载失败 " + String(e).slice(0, 80) }; }
+  if (!r || r.statusCode !== 200) return { ok: false, out: "下载失败 状态=" + (r && r.statusCode) };
+  let code = String(r.body.string()), m = /\bVERSION\s*=\s*"([^"]+)"/.exec(code);
+  if (!m) return { ok: false, out: "下下来的不是脚本（没有 VERSION），不换" };
+  remoteReply("reload", id, { ok: true, out: "重新载入 v" + m[1] + "（现在 v" + VERSION + "）" });
+  L("远程 重新载入 v" + m[1]);
+  engines.execScript("yibudian", code);
+  return null;
 }
 function remoteShot() {
   if (!shotOk) {

@@ -8,7 +8,7 @@
 let VERSION = "0.33";   // 0.31 + 测试环境（工单 #6、#12）：名单里的手机多记点击细节、失败马上传、有远程线；别的手机同 0.31（0.32 撤掉）
 // 0.30: 日志修复：记表情出现时间/发送失败；没传成的行下次补传；时间带日期；失败行快传
 // 脚本身份：make_dist.py 打包时把整份内容的哈希前 8 位填进下面这行（直接跑源码时是空的，日志显示「源码」）。启动日志和上报都带它。必须在 diagEnv() 之前。
-let BUILD = "5613cdb4";
+let BUILD = "74a5faf9";
 let Geometry = (function () { let module = { exports: {} };
 // Pure geometry, shared by the phone script and Node regression tests.
 // top: emoji/keyboard button's current top; previousTop: its top one poll earlier.
@@ -711,13 +711,32 @@ function remoteCmd(cmd, a, id) {
     let ok = app.launchPackage(MM);
     return { ok: !!ok, out: ok ? "打开了微信" : "打不开微信" };
   }
+  if (cmd === "reload") {
+    if (!remoteNums(a, 0, 0)) return REMOTE_BAD;
+    return remoteReload(id);
+  }
   if (cmd === "back") {
     if (!remoteNums(a, 0, 0)) return REMOTE_BAD;
     let ok = back();
     return { ok: ok !== false, out: "按了返回" };
   }
   if (cmd === "send-test") return remoteSendTest(id);
-  return { ok: false, out: "不认识的命令 " + cmd + "（只认 info shot logs tap swipe send-test open-wechat back）" };
+  return { ok: false, out: "不认识的命令 " + cmd + "（只认 info shot logs tap swipe send-test open-wechat back reload）" };
+}
+// reload（12-29）：没人在手机旁也能换到 Gitee 上的新版本。只从下面这个固定网址下（和 loader 同一个），
+// 远程线只给命令名、不给代码。先回结果，再启动新的一份；新的一份启动时广播 yibudian_quit，这一份自己退出
+let RAW_URL = "https://raw.giteeusercontent.com/Jalane/yibudian-script/raw/master/main.js";
+function remoteReload(id) {
+  let r;
+  try { r = http.get(RAW_URL + "?t=" + Date.now(), { headers: { "Cache-Control": "no-cache" } }); }
+  catch (e) { return { ok: false, out: "下载失败 " + String(e).slice(0, 80) }; }
+  if (!r || r.statusCode !== 200) return { ok: false, out: "下载失败 状态=" + (r && r.statusCode) };
+  let code = String(r.body.string()), m = /\bVERSION\s*=\s*"([^"]+)"/.exec(code);
+  if (!m) return { ok: false, out: "下下来的不是脚本（没有 VERSION），不换" };
+  remoteReply("reload", id, { ok: true, out: "重新载入 v" + m[1] + "（现在 v" + VERSION + "）" });
+  L("远程 重新载入 v" + m[1]);
+  engines.execScript("yibudian", code);
+  return null;
 }
 function remoteShot() {
   if (!shotOk) {

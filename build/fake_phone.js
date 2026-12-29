@@ -89,6 +89,9 @@ function createPhone(opts = {}) {
     shotAllow: true, // 司机在安卓「允许截图」框里点允许
     shotAsks: 0,
     launched: [], // app.launchPackage 打开过的包
+    gitee: { statusCode: 200, body: 'let VERSION = "0.99";\n' }, // Gitee 上的 main.js（remote reload 下载）
+    gets: [], // http.get 的网址
+    execs: [], // engines.execScript 启动过的脚本
     backs: 0, // back() 按了几次
     swipes: [],
   };
@@ -441,7 +444,11 @@ function createPhone(opts = {}) {
       append: (p, text) => (disk.files[p] = (disk.files[p] || '') + text),
     },
     events: { on: (e, f) => (events[e] = f), broadcast: { emit() {}, on: (e, f) => (events[e] = f) } },
-    engines: { myEngine: () => ({ id: 1, getSource: () => 'main' }), all: () => opts.otherEngines || [] },
+    engines: {
+      myEngine: () => ({ id: 1, getSource: () => 'main' }),
+      all: () => opts.otherEngines || [],
+      execScript: (name, code) => s.execs.push({ name, code }),
+    },
     auto: {
       waitFor() {},
       get service() {
@@ -527,6 +534,11 @@ function createPhone(opts = {}) {
       },
     },
     http: {
+      get: (url) => {
+        s.gets.push(url);
+        if (s.status === 'offline') throw new Error('network down');
+        return { statusCode: s.gitee.statusCode, body: { string: () => s.gitee.body } };
+      },
       postJson: (url, body, o) => {
         if (s.status === 'offline') throw new Error('network down');
         if (url.includes('/yb/remote/')) return remoteServer(url, body, o);

@@ -110,6 +110,7 @@ class Server(unittest.TestCase):
             ("swipe", [1, 2, 3, float("inf")]),
             ("open-wechat", [1]),
             ("back", [1]),
+            ("reload", [1]),
         ]:
             self.assertEqual(self.cmd(c, *args)[0], 400, (c, args))
         for c, args in [
@@ -123,6 +124,7 @@ class Server(unittest.TestCase):
             ("send-test", []),
             ("open-wechat", []),
             ("back", []),
+            ("reload", []),
         ]:
             self.assertEqual(self.cmd(c, *args)[0], 200, (c, args))
 
