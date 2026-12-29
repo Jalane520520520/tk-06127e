@@ -3,6 +3,7 @@
 #   verify.sh doctor            is the phone worth driving? (read-only)
 #   verify.sh send              one test send into 文件传输助手, with before/after screenshots and the log
 #   verify.sh shot NAME         one screenshot, saved as NAME.png
+#   verify.sh on                poll every 2 s instead of 30 s until cleanup
 #   verify.sh cleanup           switch the Remote line back off if this run switched it on
 # Route: the Remote line (phone polls our log server), so it runs the same on a GitHub machine.
 # ADB fallback: set YB_SERIAL; doctor and shot then also work over USB. Sends never go over ADB.
@@ -106,5 +107,5 @@ case "${1:-}" in
   shot) need; shot "${2:-shot}" ;;
   on) need; yb on && touch "$EV/.line_on_by_verify" ;;
   cleanup) cleanup ;;
-  *) sed -n 2,10p "$0"; exit 2 ;;
+  *) sed -n 2,11p "$0"; exit 2 ;;
 esac
