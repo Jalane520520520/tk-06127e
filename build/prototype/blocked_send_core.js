@@ -44,6 +44,22 @@ function chatChanged(before, after) {
   return diff / before.length >= CHANGED_SHARE;
 }
 
+// 看点位那条路：saved = 记位置时车牌表情那一小块的取样颜色，seen = 现在屏幕上同一块的取样颜色（ARGB 整数）。
+// 每个通道差不超过 SPOT_TOL 算同色；同色的点不到 SPOT_SHARE 就不是那张表情，不点（客户规则 3）。
+var SPOT_TOL = 32;
+var SPOT_SHARE = 0.95;
+function channelsClose(a, b) {
+  return [16, 8, 0].every(function (shift) {
+    return Math.abs(((a >> shift) & 255) - ((b >> shift) & 255)) <= SPOT_TOL;
+  });
+}
+function spotMatches(saved, seen) {
+  if (!saved || !seen || !saved.length || saved.length !== seen.length) return false;
+  var same = 0;
+  for (var i = 0; i < saved.length; i++) if (channelsClose(saved[i], seen[i])) same++;
+  return same / saved.length >= SPOT_SHARE;
+}
+
 // 每试一次一行，电脑那边的 summarize_routes.py 读它出表。steps: [[步骤名, 毫秒], …] 按先后。
 function trialLine(route, n, steps, sent, fail) {
   var s = 'trial route=' + route + ' n=' + n + ' sent=' + (sent ? 1 : 0) + ' fail=' + (fail ? String(fail).replace(/\s+/g, '_') : '-');
@@ -59,5 +75,6 @@ module.exports = {
   setupMissing: setupMissing,
   fixedPlan: fixedPlan,
   chatChanged: chatChanged,
+  spotMatches: spotMatches,
   trialLine: trialLine,
 };

@@ -37,6 +37,7 @@ SCRIPTS = [
     "block_probe.js",
     "route_image.js",
     "route_fixed.js",
+    "route_pixel.js",
     "setup_positions.js",
 ]
 TRIES, GAP_S = 10, 5
@@ -83,7 +84,7 @@ def main(out):
     adb("shell", *AUTOX_RUN, PHONE_DIR + "block_probe.js")
     wait_for("DONE block", 30)
     taps = {}  # 每条路电脑真点了几下：表的分母
-    for route in ("image", "fixed"):
+    for route in ("image", "fixed", "pixel"):
         adb("shell", *AUTOX_RUN, PHONE_DIR + f"route_{route}.js")
         wait_for(f"ready route={route}", 30)
         center = circle_center(phone_log(), route)

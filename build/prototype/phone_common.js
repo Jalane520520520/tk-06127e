@@ -19,6 +19,7 @@ var WX = {
   armSettleMs: 600, // 圆出来后（或上一下收完面板后），等屏幕稳了再取聊天区
   matchThreshold: 0.9, // findImage 的相似度：微信表情小图要多像才算认出来
   setupCut: 140, // 记位置时截的小图边长 px（9X 上表情格约 200px，取中间一块）
+  spotGrid: 14, // 看点位那条路：小图里每边取几个点（140px 里每 10px 一个，车牌上的字换了能看出来）
   setupNextUp: 400, // 记完表情按钮，十字往上挪多少 px 给下一步拖
 };
 
@@ -59,6 +60,17 @@ function chatSamples(img) {
     for (var c = 0; c < 20; c++) out.push(images.pixel(img, Math.round(((c + 0.5) * device.width) / 20), Math.round(top + ((r + 0.5) * (bottom - top)) / 20)));
   return out;
 }
+// 以 (cx, cy) 为中心、setupCut 见方那一块里 spotGrid×spotGrid 个点的颜色。
+// 记位置时截的小图（中心在它自己的正中）和整屏截图（中心在记下的表情位置）用同一个取法，才能逐点比。只用 images.pixel，不用 OpenCV。
+function spotSamples(img, cx, cy) {
+  var left = cx - WX.setupCut / 2;
+  var top = cy - WX.setupCut / 2;
+  var out = [];
+  for (var r = 0; r < WX.spotGrid; r++)
+    for (var c = 0; c < WX.spotGrid; c++)
+      out.push(images.pixel(img, Math.round(left + ((c + 0.5) * WX.setupCut) / WX.spotGrid), Math.round(top + ((r + 0.5) * WX.setupCut) / WX.spotGrid)));
+  return out;
+}
 // 只在面板那片找车牌表情（[x, y, w, h]）。
 function stickerRegion() {
   var top = Math.max(0, saved().sticker.y - WX.stickerAboveSaved);
@@ -87,6 +99,7 @@ module.exports = {
   screen: screen,
   saved: saved,
   chatSamples: chatSamples,
+  spotSamples: spotSamples,
   stickerRegion: stickerRegion,
   template: template,
   findIn: findIn,
