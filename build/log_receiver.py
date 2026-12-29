@@ -37,6 +37,8 @@ COMMANDS = {
     "tap": (2, 2),
     "swipe": (4, 5),
     "send-test": (0, 0),
+    "open-wechat": (0, 0),
+    "back": (0, 0),
 }
 CMD_TTL = 60  # 排了没人取的点击过一分钟就作废，免得手机连上时突然点一串旧的
 MAX_RESULT = 3_000_000

@@ -88,6 +88,8 @@ function createPhone(opts = {}) {
     remote: { on: false, queue: [], results: [], polls: [], tokens: [] }, // 我们服务器上的远程线
     shotAllow: true, // 司机在安卓「允许截图」框里点允许
     shotAsks: 0,
+    launched: [], // app.launchPackage 打开过的包
+    backs: 0, // back() 按了几次
     swipes: [],
   };
   const name = (zh, en) => (s.zh ? zh : en);
@@ -404,17 +406,30 @@ function createPhone(opts = {}) {
     sleep,
     press,
     swipe: (...a) => (s.swipes.push(a), true),
+    back: () => (s.backs++, true),
+    app: { launchPackage: (pkg) => (s.launched.push(pkg), true) },
     images: {
       requestScreenCapture: () => (s.shotAsks++, s.shotAllow),
-      captureScreen: () => ({ getWidth: () => 1080, getHeight: () => 2340 }),
-      scale: (img, fx, fy) => ({ size: [img.getWidth() * fx, img.getHeight() * fy], recycle() {} }),
-      toBase64: (img, format, quality) => `${format}:${quality}:${img.size.join('x')}`,
+      captureScreen: () => ({ getWidth: () => 1080, getHeight: () => 2340, getBitmap: () => ({ w: 1080, h: 2340 }) }),
+      // 一步点 APK 里没有打包 OpenCV：images.scale / findImage 等一调用就 UnsatisfiedLinkError（9X 12-29 logcat），远程线程跟着死
+      scale: () => {
+        throw new Error('java.lang.UnsatisfiedLinkError: No implementation found for long org.opencv.core.Mat.n_Mat()');
+      },
     },
     exit: () => (s.exited = true),
     setInterval: (fn, ms) => intervals.push({ fn, ms, next: s.clock + ms }),
     setTimeout: (fn, ms) => timeouts.push({ fn, at: s.clock + ms }),
     threads: { start: (fn) => threads.push(fn) },
-    java: { util: { concurrent: { ConcurrentLinkedQueue: Queue, LinkedBlockingQueue: Queue } } },
+    java: {
+      util: { concurrent: { ConcurrentLinkedQueue: Queue, LinkedBlockingQueue: Queue } },
+      io: {
+        ByteArrayOutputStream: class {
+          toByteArray() {
+            return this.data;
+          }
+        },
+      },
+    },
     storages: {
       create: () => ({
         get: (k, d) => (k in disk.kv ? JSON.parse(disk.kv[k]) : d),
@@ -467,8 +482,26 @@ function createPhone(opts = {}) {
         },
       },
       view: { MotionEvent: { ACTION_DOWN: 0, ACTION_UP: 1, ACTION_MOVE: 2, ACTION_CANCEL: 3 }, View: { GONE: 8, VISIBLE: 0 } },
-      graphics: { Rect, Color: { parseColor: (c) => c }, Typeface: { MONOSPACE: 1 }, drawable: { GradientDrawable: Paintable } },
-      util: { TypedValue: { COMPLEX_UNIT_SP: 2 } },
+      graphics: {
+        Rect,
+        Color: { parseColor: (c) => c },
+        Typeface: { MONOSPACE: 1 },
+        drawable: { GradientDrawable: Paintable },
+        // 截图缩小、压 jpg 用安卓自己的 Bitmap（不经 OpenCV）
+        Bitmap: {
+          CompressFormat: { JPEG: 'jpg' },
+          createScaledBitmap: (bm, w, h) => ({
+            w,
+            h,
+            compress(fmt, q, out) {
+              out.data = `${fmt}:${q}:${w}x${h}`;
+              return true;
+            },
+            recycle() {},
+          }),
+        },
+      },
+      util: { TypedValue: { COMPLEX_UNIT_SP: 2 }, Base64: { NO_WRAP: 2, encodeToString: (bytes) => bytes } },
       widget: { SeekBar, LinearLayout: { LayoutParams: class {} } },
       content: {
         res: { ColorStateList: { valueOf: (c) => c } },

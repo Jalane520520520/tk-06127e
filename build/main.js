@@ -20,6 +20,7 @@ let noRead = false, blindTicks = 0, askedHelper = false;   // v0.24：微信窗�
 let accOff = false;   // v0.20：开着但无障碍被关 → 圆上写「权限被关，点我去开」，点圆跳无障碍设置（客户 11-19「点击抢没反应」的一种原因）
 let on = store.get("on", false);   // v0.15：全新安装默认停（灰「停」），客户点「开始」才会发；之后记住上次状态
 let busy = false;
+let uiReady = false;   // 圆画好（look 有了）以后才让远程线去问：先问的话 paint() 读 look.color 出错，那一轮拿到的命令就丢了（9X 12-29）
 let remoteSending = null;   // 0.33 远程测试发送那一张 {id, t0, until, lines}：L() 把带它起点的行收进 lines（必须在第一次 L() 之前）
 let ME = android.view.MotionEvent;
 let H = new android.os.Handler(android.os.Looper.getMainLooper());
@@ -608,6 +609,7 @@ function remotePost(path, body) {
   return http.postJson(REMOTE_URL + path, body, { headers: { "X-Token": RPT_TK } });
 }
 function remoteTick() {
+  if (!uiReady) return;
   if (remoteSending) remoteSendCheck();
   if (now() < remoteNext) return;
   remoteNext = now() + (remoteOn ? REMOTE_ON_MS : REMOTE_OFF_MS);
@@ -677,8 +679,19 @@ function remoteCmd(cmd, a, id) {
     return { ok: ok !== false, out: "划了 " + n.slice(0, 4).join(",") + " " + ms + "ms" };
   }
   if (cmd === "shot") return remoteShot();
+  // 没人在手机旁时也能开到微信、退回上一页（12-29：这两步以前只能靠 USB）。不收参数
+  if (cmd === "open-wechat") {
+    if (!remoteNums(a, 0, 0)) return REMOTE_BAD;
+    let ok = app.launchPackage(MM);
+    return { ok: !!ok, out: ok ? "打开了微信" : "打不开微信" };
+  }
+  if (cmd === "back") {
+    if (!remoteNums(a, 0, 0)) return REMOTE_BAD;
+    let ok = back();
+    return { ok: ok !== false, out: "按了返回" };
+  }
   if (cmd === "send-test") return remoteSendTest(id);
-  return { ok: false, out: "不认识的命令 " + cmd + "（只认 info shot logs tap swipe send-test）" };
+  return { ok: false, out: "不认识的命令 " + cmd + "（只认 info shot logs tap swipe send-test open-wechat back）" };
 }
 function remoteShot() {
   if (!shotOk) {
@@ -689,9 +702,13 @@ function remoteShot() {
   }
   let img = images.captureScreen();
   if (!img) return { ok: false, out: "截图失败：captureScreen 返回空" };
-  let small = images.scale(img, 0.5, 0.5);   // 缩一半、jpg 60：一张约 100KB，服务器收得下
-  try { return { ok: true, out: "截图 " + img.getWidth() + "x" + img.getHeight() + " 缩一半", img: images.toBase64(small, "jpg", 60) }; }
+  // 缩一半、jpg 60：一张约 100KB，服务器收得下。只用安卓自己的 Bitmap：APK 里没有 OpenCV，
+  // images.scale 一调就 UnsatisfiedLinkError，把整条远程线程弄死（9X 12-29 logcat）。截到的图是 AutoX 缓存的，不回收
+  let w = img.getWidth(), h = img.getHeight(), out = new java.io.ByteArrayOutputStream();
+  let small = android.graphics.Bitmap.createScaledBitmap(img.getBitmap(), Math.round(w / 2), Math.round(h / 2), true);
+  try { small.compress(android.graphics.Bitmap.CompressFormat.JPEG, 60, out); }
   finally { small.recycle(); }
+  return { ok: true, out: "截图 " + w + "x" + h + " 缩一半", img: String(android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP)) };
 }
 // 微信版面猜测（只此一处）：聊天页顶上（窗口上面 15%）的标题文字。按微信 8.0.80 的聊天页写，还没在真机上量过（9X 证明时核）。
 let RE_FILE_HELPER = /^(文件传输助手|File Transfer)$/, TITLE_BAND = 0.15;
@@ -889,6 +906,7 @@ function paint() {
 let panel = null, panelSb = null, panelSa = null;   // panelSb：设置卡里的大小拉条（rawWindow 对象上挂不了自定义属性，11-17 实测）
 applySize();
 paint();
+uiReady = true;
 
 function openAccSettings() {
   try {

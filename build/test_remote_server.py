@@ -108,6 +108,8 @@ class Server(unittest.TestCase):
             ("tap", [True, 2]),
             ("tap", [float("nan"), 2]),
             ("swipe", [1, 2, 3, float("inf")]),
+            ("open-wechat", [1]),
+            ("back", [1]),
         ]:
             self.assertEqual(self.cmd(c, *args)[0], 400, (c, args))
         for c, args in [
@@ -119,6 +121,8 @@ class Server(unittest.TestCase):
             ("swipe", [1, 2, 3, 4]),
             ("swipe", [1, 2, 3, 4, 300]),
             ("send-test", []),
+            ("open-wechat", []),
+            ("back", []),
         ]:
             self.assertEqual(self.cmd(c, *args)[0], 200, (c, args))
 

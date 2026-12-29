@@ -159,6 +159,17 @@ test('远程线关着时服务器不给命令；关了以后不再执行', () =>
   assert.deepEqual(p.s.presses, []);
 });
 
+test('open-wechat：打开微信（远程线没人在手机旁时用）；back：按一下返回', () => {
+  const p = remotePhone();
+  const o = ask(p, 'open-wechat');
+  assert.equal(o.ok, true);
+  assert.deepEqual(p.s.launched, ['com.tencent.mm']);
+  const b = ask(p, 'back');
+  assert.equal(b.ok, true);
+  assert.equal(p.s.backs, 1);
+  assert.equal(ask(p, 'open-wechat', 1).ok, false, '不收参数');
+});
+
 test('shot：第一次先要司机点安卓的「允许」，之后直接截；回缩小的 jpg', () => {
   const p = remotePhone();
   const first = ask(p, 'shot');
