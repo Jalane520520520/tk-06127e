@@ -23,6 +23,14 @@ test('9X 换编号前的旧编号（87e99dd8722ag2）不再在名单里：不连
   assert.deepEqual(p.s.remote.polls, []);
 });
 
+test('同一台 9X 装成一步点 APK 时的编号（8ca8a42dc5fbg2）也在名单里：连远程线', () => {
+  const p = createPhone({ disk: { files: {}, kv: { devId: JSON.stringify('8ca8a42dc5fb') } } }).start();
+  p.s.remote.on = true;
+  p.run(31000);
+  assert.ok(p.s.remote.polls.length >= 1, '30 秒内至少问一次');
+  assert.equal(p.s.remote.polls[0].dev, '8ca8a42dc5fbg2');
+});
+
 test('名单里的手机：远程线默认关、30 秒问一次；服务器打开后每 2 秒问一次，圆上有蓝圈', () => {
   const p = testPhone().start();
   p.run(61000);

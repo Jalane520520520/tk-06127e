@@ -74,7 +74,8 @@ function devIdGet() {
 function phoneId() { return devIdGet() + "g2"; }
 // 0.33 测试环境（工单 #6）：只有这里列的手机（服务器上的编号）多记点击细节、失败马上传、有远程线。别的手机和 0.31 一样。
 // 名单只在这里；加一台 = 加一行，要老板点头。9X（HUAWEI HLK-AL00，安卓10）12-05 起上报编号是 c97b0bc3a0aag2。
-let TEST_PHONES = { "c97b0bc3a0aag2": "荣耀9X" };
+// 编号存在跑脚本那个 App 自己的存储里：同一台 9X 装成「一步点」APK 跑时是另一个编号 8ca8a42dc5fbg2（12-29 实测，老板点头）。
+let TEST_PHONES = { "c97b0bc3a0aag2": "荣耀9X", "8ca8a42dc5fbg2": "荣耀9X(APK)" };
 let testPhone = !!TEST_PHONES[phoneId()];
 function rptBody(lines, kind, lost) {
   let b = { dev: phoneId(), ver: VERSION, build: BUILD, kind: kind, seq: ++rptSeq, lost: lost, log: lines.join("") };
