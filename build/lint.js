@@ -26,6 +26,8 @@ const phone = [
   'descMatches',
   'images',
   'swipe',
+  'back',
+  'app',
 ];
 const rules = Object.fromEntries(
   [
