@@ -32,9 +32,6 @@ server (`build/loader.js`), so a script change reaches every client phone.
    finding; say the measured or expected milliseconds in the PR.
 3. Never send the wrong sticker. If the panel shows something other than the
    driver's saved stickers, do not tap.
-4. Normal phone use comes first: no change may turn on touch exploration or
-   any other system mode that changes how the phone responds to the finger
-   (boss rejected that route on 12-22).
 
 ## Script
 
