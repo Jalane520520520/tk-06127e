@@ -72,4 +72,4 @@ There is one test phone and one WeChat. Never drive it from two runs at once. If
 
 ## Feature map
 
-See `features/README.md`. Keep it current with `/pstack:maintain-verification-skill`.
+See `features/README.md`. A change that alters a feature's steps or log strings updates that feature file in the same PR. Where the `pstack` plugin is installed, `/pstack:maintain-verification-skill` does this pass; it is not in this repo.
