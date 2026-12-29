@@ -43,6 +43,10 @@ class Api:
                 return r.status, r.read()
         except urllib.error.HTTPError as e:
             return e.code, e.read()
+        except (urllib.error.URLError, OSError) as e:
+            # 断网、超时、服务器没开：说一句人话，不吐一屏 traceback（12-29 实见）
+            why = getattr(e, "reason", e)
+            return 0, json.dumps({"err": "连不上服务器 %s" % why}).encode()
 
 
 def err_text(raw):
@@ -70,7 +74,7 @@ def main(argv, env):
         print(
             "远程线 " + ("开" if cmd == "on" else "关")
             if code == 200
-            else "失败 %d" % code
+            else "失败 %d %s" % (code, err_text(raw))
         )
         if code == 200 and cmd == "on":
             print("手机关着时 30 秒问一次，最多等半分钟才连上")
@@ -78,7 +82,7 @@ def main(argv, env):
     if cmd == "state":
         code, raw = api("GET", "/yb/admin/state/" + phone)
         if code != 200:
-            print("失败 %d" % code)
+            print("失败 %d %s" % (code, err_text(raw)))
             return 1
         st = json.loads(raw)
         ago = (

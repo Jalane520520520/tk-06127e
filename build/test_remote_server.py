@@ -258,6 +258,14 @@ class Server(unittest.TestCase):
             code = yb.main(list(argv), env)
         return code, out.getvalue()
 
+    def test_terminal_says_server_unreachable_without_a_traceback(self):
+        env = {"YB_SERVER": "http://127.0.0.1:9", "YB_ADMIN_TOKEN": ADMIN_TK}
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = yb.main([DEV, "info"], env)
+        self.assertEqual(code, 1)
+        self.assertIn("连不上服务器", out.getvalue())
+
     def test_terminal_on_info_tap_off(self):
         stop = threading.Event()
         self.fake_phone(
