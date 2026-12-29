@@ -37,7 +37,7 @@ line_live() {   # the phone asked the server within the last 60 s
   local s; s=$(yb state) || return 1
   echo "$s"
   echo "$s" | grep -qE '上次来问：[0-9]+ 秒前' || return 1
-  local ago; ago=$(echo "$s" | sed -E 's/.*上次来问：([0-9]+) 秒前.*/\1/')
+  local ago; ago=$(echo "$s" | sed -nE 's/.*上次来问：([0-9]+) 秒前.*/\1/p' | head -1)   # -n/p: state has other lines too
   [ "$ago" -le 60 ]
 }
 
