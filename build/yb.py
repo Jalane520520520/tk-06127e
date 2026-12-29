@@ -15,7 +15,16 @@ SERVER = "http://203.0.113.10:8791"
 # 手机开着时 2 秒问一次；截图第一次要等司机点「允许」，测试发送要等表情出现
 WAIT_S = {"shot": 90, "send-test": 30}
 NUMS = {"logs": (0, 1), "tap": (2, 2), "swipe": (4, 5)}
-PHONE_CMDS = {"info", "shot", "logs", "tap", "swipe", "send-test", "open-wechat", "back"}
+PHONE_CMDS = {
+    "info",
+    "shot",
+    "logs",
+    "tap",
+    "swipe",
+    "send-test",
+    "open-wechat",
+    "back",
+}
 
 
 class Api:
