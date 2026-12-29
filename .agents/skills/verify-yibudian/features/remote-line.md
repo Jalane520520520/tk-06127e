@@ -10,10 +10,11 @@ A developer, or an agent on a GitHub machine, sees and drives a test phone witho
 - `line-logs`: the tail of `/sdcard/Download/yibudian.log`.
 - `line-tap`: a tap or swipe to navigate WeChat, never on the circle or the panel.
 - `line-send-test`: one test send, only inside 文件传输助手.
+- `line-open-wechat` / `line-back` (0.35+): open WeChat, or press Back, which also closes 一步点's dialogs.
 
 ## How to get to it (user POV)
 
-- From a terminal: `python3 build/yb.py <phone> on|off|state|info|shot|logs [n]|tap x y|swipe x1 y1 x2 y2 [ms]|send-test`.
+- From a terminal: `python3 build/yb.py <phone> on|off|state|info|shot|logs [n]|tap x y|swipe x1 y1 x2 y2 [ms]|send-test|open-wechat|back`.
 
 ## Driving it with verify.sh
 
@@ -35,6 +36,6 @@ Steps:
   - The phone isn't running 0.33. On 12-28 it had last reported on 12-22, on 0.32.
   - The phone runs under an ID that isn't in `TEST_PHONES`. Inside the APK the 9X had a new ID, `8ca8a42dc5fbg2`, added in Gitee 0.34 (12-29) and on PR 13 as `bbd8153`.
   - The server has no state file for the ID yet: run `verify.sh on` once.
-- The first `shot` after 允许 hung the Remote line on 0.33/0.34 (12-29). The log shows `远程 截图 允许=true`, then nothing, and the phone stops polling. `images.captureScreen()` blocks the only remote thread with no timeout (main.js `remoteShot`). Reopen 一步点 to recover, and take screenshots over ADB until it's fixed.
-- Each start with the line on logs `远程 出错 TypeError: Cannot read property "color" from undefined` once, then polls normally. The remote thread calls `paint()` before the circle's `look` exists. `远程 开` is never logged, and **commands that arrive with that first poll are lost**. Queue commands only after `state` shows a fresh poll following the start.
+- On 0.33/0.34 the first `shot` killed the Remote line: the APK has no OpenCV, and `images.scale` threw `UnsatisfiedLinkError` (logcat 12-29). 0.35 scales with Android's Bitmap, and Remote shots work.
+- On 0.33/0.34 each start logged `远程 出错 TypeError: … "color"` and lost the first poll's commands. 0.35 doesn't poll until the circle exists.
 - Only phones in `TEST_PHONES` run the line. Client phones never have it.
