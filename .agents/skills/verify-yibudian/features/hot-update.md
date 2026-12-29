@@ -5,6 +5,7 @@ Each time a driver opens 一步点, it loads the newest `main.js` from Gitee, th
 ## Sub-features
 
 - `update-remote`: open the app with network on, and it runs Gitee's version (`info` shows `来源=<time> [loader] 运行 远程 版本 <X>`: the loader's line, where `远程` means Gitee, `缓存` the cached copy and `内置` the APK copy).
+- `update-reload` (0.36+, test phones): `yb.py <phone> reload` downloads Gitee's newest copy and hands over with nobody at the phone. It refuses if the download fails or has no `VERSION`.
 - `update-fallback`: with no network, it runs the cached or built-in copy.
 
 ## How to get to it (user POV)
@@ -23,5 +24,5 @@ Steps:
 
 ## Gotchas
 
-- Reopening the app on the phone is a person's step. The Remote line can't restart the app it runs in.
+- On test phones with 0.36+, use `reload` instead of reopening the app. Before 0.36, reopening was a person's (or ADB's) step.
 - Gitee's CDN takes about 40 s after a push. Pushing to Gitee changes client phones too, so only push with Jalane's yes.

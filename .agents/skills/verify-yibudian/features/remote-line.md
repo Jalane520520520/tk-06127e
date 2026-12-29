@@ -11,10 +11,11 @@ A developer, or an agent on a GitHub machine, sees and drives a test phone witho
 - `line-tap`: a tap or swipe to navigate WeChat, never on the circle or the panel.
 - `line-send-test`: one test send, only inside 文件传输助手.
 - `line-open-wechat` / `line-back` (0.35+): open WeChat, or press Back, which also closes 一步点's dialogs.
+- `line-reload` (0.36+): load Gitee's newest version, with nobody at the phone.
 
 ## How to get to it (user POV)
 
-- From a terminal: `python3 build/yb.py <phone> on|off|state|info|shot|logs [n]|tap x y|swipe x1 y1 x2 y2 [ms]|send-test|open-wechat|back`.
+- From a terminal: `python3 build/yb.py <phone> on|off|state|info|shot|logs [n]|tap x y|swipe x1 y1 x2 y2 [ms]|send-test|open-wechat|back|reload`.
 
 ## Driving it with verify.sh
 

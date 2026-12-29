@@ -29,13 +29,13 @@ set -a; . ~/project/Galaxy/.env; set +a      # local: YB_ADMIN_TOKEN, YB_SERVER 
 
 On GitHub, `YB_ADMIN_TOKEN` and `YB_SERVER` come from repo secrets. Only Jalane adds those.
 
-## What still needs a person (or ADB) once
+## What still needs a person (or ADB): one-time setup only
 
-- Each new Gitee version reaches the phone only when 一步点 is reopened. The Remote line can't restart the app it runs in, so a person or ADB reopens it once per version.
-- After a reinstall, Android asks 允许 (allow screen capture) once. It stayed allowed across app restarts on the 9X.
-- Keep the phone powered and online, keep storage free (no background downloads), and keep both accessibility services on.
+- Install the 一步点 APK. Open it once with network on, so it loads 0.36+ from Gitee: the first version with Remote `reload`.
+- 允许 (allow screen capture) once after an install. On the 9X it stayed allowed across restarts.
+- Both accessibility services on, the phone powered and online, storage free (no background downloads).
 
-Everything else in a run (doctor, open WeChat, back, screenshots, tap, send-test, logs) ran over the Remote line with no ADB on 12-29 14:19 (`evidence/verify-skill/remote1_*`).
+After that, new versions need nobody: push to Gitee, then `python3 build/yb.py <phone> reload`. The phone downloads from the fixed Gitee URL, replies, and hands over (`新版本启动，旧的退出`). `info` then shows the new `版本`, with `来源=无loader(直接运行)`. Proven 12-29 15:23: 0.36 → 0.37 with no ADB (`evidence/verify-skill/reload1.txt`). A whole send (doctor, open WeChat, back, shots, send-test, logs) also ran with no ADB (`remote2_*`).
 
 ## Doctor
 
@@ -53,6 +53,7 @@ Run it first, and again whenever anything looks off.
 |---|---|---|
 | One test send | `verify.sh send` | Screenshot before, `yb.py send-test`, screenshot after, last 40 log lines. Passes only if the app logged `出现 …`, meaning WeChat showed our new message. |
 | Screenshot | `verify.sh shot <name>` | PNG in `$YB_EVIDENCE` (a JPG when neither `sips` nor ImageMagick is installed; the printed path is the real file), from the Remote line (half size, 540x1170), or from ADB when `YB_SERIAL` is set and attached. Works over the Remote line from 0.35. On 0.33/0.34 a Remote `shot` killed the Remote line, because the APK has no OpenCV. |
+| Load a new version | `python3 build/yb.py <phone> reload` | 0.36+. Run it after every Gitee push, before driving, then check `info` for the new `版本`. |
 | Open WeChat / go back | `python3 build/yb.py <phone> open-wechat`, `… back` | Remote only, from 0.35. `back` also closes 一步点's own dialogs (「还差一步」). |
 | Wake the line | `verify.sh on` | The phone polls every 2 s, not every 30 s. `cleanup` turns it off again. |
 | Raw commands | `python3 build/yb.py <phone> info / logs 80 / tap x y / swipe …` | Run from a scratch directory, because `shot` writes a JPG into the current directory. |
