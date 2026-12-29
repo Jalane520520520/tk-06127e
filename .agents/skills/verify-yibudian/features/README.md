@@ -4,8 +4,8 @@ This is the maintained source for verifying what a driver sees in 一步点. Rea
 
 ## Baseline preconditions
 
-- The test phone is the 9X (`c97b0bc3a0aag2`): HUAWEI HLK-AL00, Android 10, WeChat 8.0.81 as of 12-22.
-- 一步点 runs 0.33 or later on that phone, the circle is on, and WeChat shows the 文件传输助手 chat.
+- The test phone is the 9X: `8ca8a42dc5fbg2` in the 一步点 APK (`c97b0bc3a0aag2` in AutoX). It's a HUAWEI HLK-AL00 on Android 10 with WeChat 8.0.81, as of 12-29.
+- 一步点 runs 0.33 or later on that phone, both of its accessibility services are on, at least 300 MB is free, the circle is on, and WeChat shows the 文件传输助手 chat.
 - `YB_ADMIN_TOKEN` and `YB_SERVER` are in the environment. `build/yb.py` exists.
 - `verify.sh doctor` prints `OK: worth driving`.
 

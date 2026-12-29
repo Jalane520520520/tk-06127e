@@ -4,13 +4,13 @@ The phone's facts that decide whether 一步点 can work there: Android and WeCh
 
 ## Sub-features
 
-- `env-info`: one line each for version, model and Android, WeChat, and circle, accessibility, WeChat-readable, touch exploration and helper state.
-- `env-log`: the `启动 v…` and `环境 机型=…` lines at each start.
+- `env-info`: `info` answers with 5 lines: (1) `版本 … 脚本=… 来源=…`; (2) `机型 … Android N(sdkN) 微信=…`; (3) `圆=开/停 无障碍=连着/断开 微信屏=可读/空白/没看到微信/没读过 触摸浏览=开/关 辅助=已开/没开`; (4) calibration, current window and screenshot permission; (5) screen size and circle position.
+- `env-log`: at each start, `启动 v<ver> 脚本=<build>` and `环境 机型=… 系统=… 微信=… 字体倍数=… 语言=… 屏=… 辅助服务=已开/没开`. Both are sent to the log server within 3 s.
 - `env-adb`: the same facts over USB, when a cable is attached.
 
 ## How to get to it (user POV)
 
-- A driver sees the version under the circle's settings card (`v0.33 …`). Developers read `info` and the log.
+- A driver sees the version under the circle's settings card (`v<version> …`, e.g. `v0.34`). Developers read `info` and the log.
 
 ## Driving it with verify.sh
 

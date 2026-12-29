@@ -13,9 +13,12 @@ The harness is `verify.sh` in this folder. It drives the phone through the **Rem
 
 There is nothing to start on the Mac or CI side. On the phone side:
 
-1. The test phone is listed in `TEST_PHONES` in `build/main.js`. Today that is only the 9X, `c97b0bc3a0aag2`.
-2. 一步点 has been opened once with network on. Every open pulls the newest script from Gitee (`build/热更新说明.md`), and the Remote line exists only from 0.33.
-3. The circle is on (`开始`), and WeChat is open on the **文件传输助手** chat.
+1. The test phone is listed in `TEST_PHONES` in `build/main.js`. The phone ID is random and saved in the storage of whichever app runs the script, so one phone can have two IDs. The 9X is `8ca8a42dc5fbg2` inside the 一步点 APK, which is `verify.sh`'s default, and `c97b0bc3a0aag2` inside AutoX.
+2. 一步点 is running 0.33 or later. Every open pulls the newest script from Gitee (`build/热更新说明.md`). Reopening the app (launcher icon or `adb shell monkey -p com.yibudian.app -c android.intent.category.LAUNCHER 1`) replaces a running copy (`新版本启动，旧的退出`). Never force-stop it.
+3. Both of 一步点's accessibility services are on: `com.yibudian.app/com.stardust.autojs.core.accessibility.AccessibilityService` and its helper `…/com.google.android.accessibility.selecttospeak.SelectToSpeakService` (一步点辅助). Tapping the circle while WeChat is unreadable opens accessibility settings, and a person there can switch services off. Check `info` again after anyone has touched the phone.
+4. Storage is not full: at least 300 MB free (`adb shell df -h /data`). At 0 bytes, Huawei's 「Storage almost full」 pop-up takes focus over WeChat and the app can get killed. On the 9X, Baidu Netdisk downloading in the background filled 1.4 GB in minutes on 12-29.
+5. The server has a state file for this ID. It records polls only after `verify.sh on` has run once, so before that, `state` shows `没问过` even while the phone polls.
+6. The circle is on (`开始`), and WeChat is open on the **文件传输助手** chat.
 
 Ready means `verify.sh doctor` prints `OK: worth driving`. A phone that is off, asleep with the app killed, or still on 0.32 never polls. Only a person holding the phone can fix that: say so and stop. Never work around it.
 
@@ -41,7 +44,7 @@ Run it first, and again whenever anything looks off.
 | Action | Command | What you see |
 |---|---|---|
 | One test send | `verify.sh send` | Screenshot before, `yb.py send-test`, screenshot after, last 40 log lines. Passes only if the app logged `出现 …`, meaning WeChat showed our new message. |
-| Screenshot | `verify.sh shot <name>` | PNG in `$YB_EVIDENCE`. Uses ADB if attached, otherwise the Remote line. |
+| Screenshot | `verify.sh shot <name>` | PNG in `$YB_EVIDENCE`. Uses ADB if `YB_SERIAL` is set and attached, otherwise the Remote line. On 0.33/0.34 a Remote-line `shot` hung the whole Remote line on the 9X after 允许 (12-29). Until that's fixed, set `YB_SERIAL` for screenshots, and reopen 一步点 if `state` stops updating. |
 | Wake the line | `verify.sh on` | The phone polls every 2 s, not every 30 s. `cleanup` turns it off again. |
 | Raw commands | `python3 build/yb.py <phone> info / logs 80 / tap x y / swipe …` | Run from a scratch directory, because `shot` writes a JPG into the current directory. |
 

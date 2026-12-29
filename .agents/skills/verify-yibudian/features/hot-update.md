@@ -1,10 +1,10 @@
 # Hot update
 
-Each time a driver opens 一步点, it loads the newest `main.js` from Gitee, then the cached copy, then the copy built into the APK, with a 5 s timeout. A fix reaches phones without a new APK.
+Each time a driver opens 一步点, it loads the newest `main.js` from Gitee, then the cached copy, then the copy built into the APK, with a 5 s timeout on the Gitee download only. The cache is `/sdcard/Android/data/com.yibudian.app/files/yibudian_cache.js`. A fix reaches phones without a new APK.
 
 ## Sub-features
 
-- `update-remote`: open the app with network on, and it runs Gitee's version (`来源=远程`).
+- `update-remote`: open the app with network on, and it runs Gitee's version (`info` shows `来源=<time> [loader] 运行 远程 版本 <X>`: the loader's line, where `远程` means Gitee, `缓存` the cached copy and `内置` the APK copy).
 - `update-fallback`: with no network, it runs the cached or built-in copy.
 
 ## How to get to it (user POV)

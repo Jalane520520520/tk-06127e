@@ -12,7 +12,7 @@ set -u
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../../.." && pwd)
 YB="$ROOT/build/yb.py"
-PHONE=${YB_PHONE:-c97b0bc3a0aag2}
+PHONE=${YB_PHONE:-8ca8a42dc5fbg2}   # the 9X inside the 一步点 APK (inside AutoX it is c97b0bc3a0aag2)
 EV=${YB_EVIDENCE:-/tmp/evidence}
 RUN=${YB_RUN:-$(date +%Y%m%d-%H%M%S)}
 WORK=$(mktemp -d)
@@ -46,13 +46,14 @@ doctor() {
   echo "== Remote line, phone $PHONE"
   if ! line_live; then
     if [ -n "${YB_SERIAL:-}" ]; then adb_doctor; fi
-    die "the phone is not polling. On the phone: open 一步点 once (it pulls 0.33+ from Gitee), keep it running, network on. Then: verify.sh doctor"
+    die "the phone is not polling. The server records polls only after 'verify.sh on' was run once for this phone id. Otherwise on the phone: 一步点 running (0.33+), both its accessibility services on, network on, storage not full. Then: verify.sh doctor"
   fi
   echo "== info"
   local i; i=$(yb info) || die "info failed: $i"
   echo "$i"
   echo "$i" | grep -q '无障碍=连着' || die "accessibility not connected on the phone"
   echo "$i" > "$EV/${RUN}_info.txt"
+  echo "$i" | grep -qE '微信屏=(空白|没看到微信)' && echo "WARN: 一步点 cannot read WeChat's screen right now; a send will FAIL (the WeChat 8.0.81 bug) unless WeChat is open and readable"
   [ -n "${YB_SERIAL:-}" ] && adb_doctor
   echo "OK: worth driving"
 }
