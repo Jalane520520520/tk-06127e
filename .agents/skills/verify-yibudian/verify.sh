@@ -58,9 +58,11 @@ doctor() {
   echo "OK: worth driving"
 }
 
+adb_attached() { [ -n "${YB_SERIAL:-}" ] && adb devices | grep -q "^${YB_SERIAL}[[:space:]]*device"; }
+
 adb_doctor() {
   echo "== ADB $YB_SERIAL"
-  adb devices | grep -q "^$YB_SERIAL[[:space:]]*device" || { echo "ADB: phone not attached (check: system_profiler SPUSBHostDataType)"; return 1; }
+  adb_attached || { echo "ADB: phone not attached (check: system_profiler SPUSBHostDataType)"; return 1; }
   adb -s "$YB_SERIAL" shell dumpsys package com.yibudian.app | grep -m1 versionName
   adb -s "$YB_SERIAL" shell dumpsys package com.tencent.mm | grep -m1 versionName
   adb -s "$YB_SERIAL" shell tail -5 /sdcard/Download/yibudian.log
@@ -68,7 +70,7 @@ adb_doctor() {
 
 shot() {   # $1 name
   local name=$1
-  if [ -n "${YB_SERIAL:-}" ] && adb devices | grep -q "^$YB_SERIAL[[:space:]]*device"; then
+  if adb_attached; then
     adb -s "$YB_SERIAL" exec-out screencap -p > "$EV/${RUN}_$name.png" && echo "$EV/${RUN}_$name.png" && return 0
   fi
   local out; out=$(yb shot) || { echo "$out"; return 1; }
