@@ -1,6 +1,6 @@
 # 一步点：一条命令验全部。只检查、不改文件、不发布。改格式用 make format。
 .PHONY: check test coverage lint format-check format release-check
-PY = *.py
+PY = *.py ../scripts/*.py
 export PYTHONDONTWRITEBYTECODE = 1
 
 check: test coverage lint format-check release-check
@@ -11,6 +11,7 @@ test:
 	python3 test_init_order.py
 	python3 test_patch_helper.py
 	python3 test_remote_server.py
+	python3 test_pr_evidence.py
 
 # 整份脚本跑在假手机上（集成 + 功能测试），main.js 行覆盖低于 95% 就不过
 coverage:
