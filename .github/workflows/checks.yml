@@ -38,6 +38,8 @@ jobs:
       - name: make check
         run: make -C build check
       - name: Generate LCOV
+        id: coverage
+        if: ${{ !cancelled() }}
         working-directory: build
         run: >-
           node --test --experimental-test-coverage
@@ -45,6 +47,7 @@ jobs:
           --test-reporter=lcov --test-reporter-destination=coverage.lcov
           test_integration.js test_functional.js
       - name: Upload coverage to Codecov
+        if: ${{ !cancelled() && steps.coverage.outcome == 'success' }}
         uses: codecov/codecov-action@v5
         with:
           files: build/coverage.lcov
