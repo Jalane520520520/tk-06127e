@@ -37,3 +37,16 @@ jobs:
         run: bash scripts/agent-setup.sh
       - name: make check
         run: make -C build check
+      - name: Generate LCOV
+        working-directory: build
+        run: >-
+          node --test --experimental-test-coverage
+          --test-coverage-include=main.js --test-coverage-include=panel_geometry.js
+          --test-reporter=lcov --test-reporter-destination=coverage.lcov
+          test_integration.js test_functional.js
+      - name: Upload coverage to Codecov
+        uses: codecov/codecov-action@v5
+        with:
+          files: build/coverage.lcov
+          fail_ci_if_error: true
+        
