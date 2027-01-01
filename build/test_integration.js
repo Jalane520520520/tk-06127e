@@ -122,66 +122,47 @@ test('微信不交出界面：圆变「开辅助」，弹一次说明，点「�
   assert.equal(p.circle(), '抢');
 });
 
-// 12-22 微信 8.0.81：辅助已经开着、微信还是读不到 → 再叫他开辅助没用（evidence/verify/wechat_8081_1222/结果.md）
+// 工单 #12：0.32（辅助已开仍读不到时写「重开微信」/叫他用 8.0.80，触摸浏览开着改用无障碍点击）撤掉了。
+// 客户手机跑 0.31，正是「辅助已开、微信读不到」这种情况；0.33 在名单外的手机上必须和 0.31 一模一样。
 const HELPER_ON =
   'com.yibudian.app/com.stardust.autojs.core.accessibility.AccessibilityService:' +
   'com.yibudian.app/com.google.android.accessibility.selecttospeak.SelectToSpeakService';
 
-test('辅助已开、微信仍读不到（安卓11+）：圆写「重开微信」，说明叫他重开微信，点圆不进设置', () => {
-  const p = createPhone().start();
-  p.s.a11yList = HELPER_ON;
-  p.s.dialogAnswer = true;
-  p.s.blind = true;
-  p.run(4000);
-  assert.equal(p.circle(), '重开\n微信');
-  assert.deepEqual(p.s.dialogs, ['重开微信']);
-  assert.match(p.s.dialogBodies[0], /微信从最近任务里划掉/);
-  assert.deepEqual(p.s.intents, []);
-  p.user.tapCircle();
-  p.run(500); // 说明在线程里弹
-  assert.deepEqual(p.s.sent, []);
-  assert.deepEqual(p.s.intents, []);
-  assert.deepEqual(p.s.dialogs, ['重开微信', '重开微信']);
-  p.s.blind = false;
-  p.run(1500);
-  assert.equal(p.circle(), '抢');
-});
+for (const sdk of [31, 29]) {
+  test(`名单外的手机、辅助已开、微信仍读不到（安卓 SDK ${sdk}）：和 0.31 一样写「开辅助」、弹「还差一步」，点圆进设置`, () => {
+    const p = createPhone();
+    p.s.sdk = sdk;
+    p.start();
+    p.s.a11yList = HELPER_ON;
+    p.s.dialogAnswer = false;
+    p.s.blind = true;
+    p.run(4000);
+    assert.equal(p.circle(), '开\n辅助');
+    assert.equal(p.switchText(), '点圆去开');
+    assert.deepEqual(p.s.dialogs, ['还差一步']);
+    assert.deepEqual(p.s.intents, []);
+    p.user.tapCircle();
+    p.run(500);
+    assert.deepEqual(p.s.sent, []);
+    assert.deepEqual(p.s.intents, ['a11y-settings']);
+    assert.deepEqual(p.s.dialogs, ['还差一步'], '点圆不再弹说明');
+    assert.doesNotMatch(p.log(), /重开微信|微信版本太新|辅助已开_点圆看说明/);
+    p.s.blind = false;
+    p.run(1500);
+    assert.equal(p.circle(), '抢');
+  });
+}
 
-test('辅助已开、微信仍读不到（安卓10及以下）：说明叫他用微信 8.0.80', () => {
-  const p = createPhone();
-  p.s.sdk = 29;
-  p.start();
-  p.s.a11yList = HELPER_ON;
-  p.s.blind = true;
-  p.run(4000);
-  assert.deepEqual(p.s.dialogs, ['微信版本太新']);
-  assert.match(p.s.dialogBodies[0], /8\.0\.80/);
-  assert.deepEqual(p.s.intents, []);
-});
-
-// 12-22 9X（安卓10、微信 8.0.81）：触摸浏览开着时注入的点按只变成悬停（3/3 没点到），无障碍点击能发（21:55 发出 1 张）
-test('触摸浏览开着：不用注入点按，用无障碍点击开面板、发表情，连点两下发两张', () => {
+test('触摸浏览开着：和 0.31 一样用注入点按（不改无障碍点击），连点两下都是点按', () => {
   const p = createPhone().start();
   p.s.te = true;
   p.user.tapCircle();
   p.run(8000);
-  assert.deepEqual(p.s.sent, ['车牌']);
   p.user.tapCircle();
   p.run(8000);
-  assert.deepEqual(p.s.sent, ['车牌', '车牌']);
-  assert.deepEqual(p.s.presses, []);
-  assert.ok(p.s.accClicks.includes('sticker1'), p.s.accClicks.join(','));
-});
-
-test('触摸浏览开着、面板在别的页：用无障碍点击切到添加表情页再发', () => {
-  const p = createPhone().start();
-  p.s.te = true;
-  p.s.tab = 'emoji';
-  p.user.tapCircle();
-  p.run(8000);
-  assert.deepEqual(p.s.sent, ['车牌']);
-  assert.deepEqual(p.s.presses, []);
-  assert.ok(p.s.accClicks.includes('tab'), p.s.accClicks.join(','));
+  assert.ok(p.s.presses.length >= 2, '点按次数 ' + p.s.presses.length);
+  assert.ok(!p.s.accClicks.includes('sticker1'), p.s.accClicks.join(','));
+  assert.doesNotMatch(p.log(), /触摸浏览开着_这里没有可点的格子/);
 });
 
 test('新版本启动：旧的一份收到广播后退出', () => {

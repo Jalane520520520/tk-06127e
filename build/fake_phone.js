@@ -84,6 +84,16 @@ function createPhone(opts = {}) {
     intents: [],
     exited: false,
     windows: [],
+    title: '群聊', // 聊天页顶上的标题（远程「测试发送」只在文件传输助手里发）
+    remote: { on: false, queue: [], results: [], polls: [], tokens: [] }, // 我们服务器上的远程线
+    shotAllow: true, // 司机在安卓「允许截图」框里点允许
+    shotAsks: 0,
+    launched: [], // app.launchPackage 打开过的包
+    gitee: { statusCode: 200, body: 'let VERSION = "0.99";\n' }, // Gitee 上的 main.js（remote reload 下载）
+    gets: [], // http.get 的网址
+    execs: [], // engines.execScript 启动过的脚本
+    backs: 0, // back() 按了几次
+    swipes: [],
   };
   const name = (zh, en) => (s.zh ? zh : en);
   const shown = () => s.front === MM;
@@ -223,6 +233,7 @@ function createPhone(opts = {}) {
     button = makeButton(gen);
     chatList = makeList(gen, rows);
   };
+  const titleNode = node({ cls: 'android.widget.TextView', text: () => s.title, rect: () => [200, s.win[0] + 60, 800, s.win[0] + 160] });
   const root = node({
     cls: 'android.widget.FrameLayout',
     kids: () => {
@@ -230,6 +241,7 @@ function createPhone(opts = {}) {
       if (s.page !== 'chat') return [node({ desc: () => '通讯录' })];
       if (s.clock < s.chatReadyAt) return [];
       return [
+        titleNode,
         chatList,
         node({ cls: 'android.widget.EditText' }),
         button,
@@ -366,7 +378,9 @@ function createPhone(opts = {}) {
     setColor(c) {
       this.color = c;
     }
-    setStroke() {}
+    setStroke(width, color) {
+      this.stroke = color;
+    }
     setShape() {}
     setCornerRadius() {}
   }
@@ -394,11 +408,31 @@ function createPhone(opts = {}) {
     Date: FakeDate,
     sleep,
     press,
+    swipe: (...a) => (s.swipes.push(a), true),
+    back: () => (s.backs++, true),
+    app: { launchPackage: (pkg) => (s.launched.push(pkg), true) },
+    images: {
+      requestScreenCapture: () => (s.shotAsks++, s.shotAllow),
+      captureScreen: () => ({ getWidth: () => 1080, getHeight: () => 2340, getBitmap: () => ({ w: 1080, h: 2340 }) }),
+      // 一步点 APK 里没有打包 OpenCV：images.scale / findImage 等一调用就 UnsatisfiedLinkError（9X 12-29 logcat），远程线程跟着死
+      scale: () => {
+        throw new Error('java.lang.UnsatisfiedLinkError: No implementation found for long org.opencv.core.Mat.n_Mat()');
+      },
+    },
     exit: () => (s.exited = true),
     setInterval: (fn, ms) => intervals.push({ fn, ms, next: s.clock + ms }),
     setTimeout: (fn, ms) => timeouts.push({ fn, at: s.clock + ms }),
     threads: { start: (fn) => threads.push(fn) },
-    java: { util: { concurrent: { ConcurrentLinkedQueue: Queue, LinkedBlockingQueue: Queue } } },
+    java: {
+      util: { concurrent: { ConcurrentLinkedQueue: Queue, LinkedBlockingQueue: Queue } },
+      io: {
+        ByteArrayOutputStream: class {
+          toByteArray() {
+            return this.data;
+          }
+        },
+      },
+    },
     storages: {
       create: () => ({
         get: (k, d) => (k in disk.kv ? JSON.parse(disk.kv[k]) : d),
@@ -410,7 +444,11 @@ function createPhone(opts = {}) {
       append: (p, text) => (disk.files[p] = (disk.files[p] || '') + text),
     },
     events: { on: (e, f) => (events[e] = f), broadcast: { emit() {}, on: (e, f) => (events[e] = f) } },
-    engines: { myEngine: () => ({ id: 1, getSource: () => 'main' }), all: () => opts.otherEngines || [] },
+    engines: {
+      myEngine: () => ({ id: 1, getSource: () => 'main' }),
+      all: () => opts.otherEngines || [],
+      execScript: (name, code) => s.execs.push({ name, code }),
+    },
     auto: {
       waitFor() {},
       get service() {
@@ -451,8 +489,26 @@ function createPhone(opts = {}) {
         },
       },
       view: { MotionEvent: { ACTION_DOWN: 0, ACTION_UP: 1, ACTION_MOVE: 2, ACTION_CANCEL: 3 }, View: { GONE: 8, VISIBLE: 0 } },
-      graphics: { Rect, Color: { parseColor: (c) => c }, Typeface: { MONOSPACE: 1 }, drawable: { GradientDrawable: Paintable } },
-      util: { TypedValue: { COMPLEX_UNIT_SP: 2 } },
+      graphics: {
+        Rect,
+        Color: { parseColor: (c) => c },
+        Typeface: { MONOSPACE: 1 },
+        drawable: { GradientDrawable: Paintable },
+        // 截图缩小、压 jpg 用安卓自己的 Bitmap（不经 OpenCV）
+        Bitmap: {
+          CompressFormat: { JPEG: 'jpg' },
+          createScaledBitmap: (bm, w, h) => ({
+            w,
+            h,
+            compress(fmt, q, out) {
+              out.data = `${fmt}:${q}:${w}x${h}`;
+              return true;
+            },
+            recycle() {},
+          }),
+        },
+      },
+      util: { TypedValue: { COMPLEX_UNIT_SP: 2 }, Base64: { NO_WRAP: 2, encodeToString: (bytes) => bytes } },
       widget: { SeekBar, LinearLayout: { LayoutParams: class {} } },
       content: {
         res: { ColorStateList: { valueOf: (c) => c } },
@@ -478,18 +534,40 @@ function createPhone(opts = {}) {
       },
     },
     http: {
-      postJson: (url, body) => {
+      get: (url) => {
+        s.gets.push(url);
         if (s.status === 'offline') throw new Error('network down');
+        return { statusCode: s.gitee.statusCode, body: { string: () => s.gitee.body } };
+      },
+      postJson: (url, body, o) => {
+        if (s.status === 'offline') throw new Error('network down');
+        if (url.includes('/yb/remote/')) return remoteServer(url, body, o);
         s.posts.push({ url, body, status: s.status });
         return { statusCode: s.status };
       },
     },
   };
+  // 我们的服务器上远程线那一头：开关、命令队列、收结果
+  function remoteServer(url, body, o) {
+    const R = s.remote;
+    const reply = (code, obj) => ({ statusCode: code, body: { json: () => obj, string: () => JSON.stringify(obj) } });
+    R.tokens.push((o && o.headers && o.headers['X-Token']) || '');
+    if (url.endsWith('/poll')) {
+      R.polls.push({ t: s.clock, dev: body.dev, url });
+      return reply(200, { on: R.on, cmds: R.on ? R.queue.splice(0) : [] });
+    }
+    if (url.endsWith('/result')) {
+      R.results.push(body);
+      return reply(200, { ok: true });
+    }
+    return reply(404, { ok: false });
+  }
   vm.createContext(ctx);
   LOADED.script.runInContext(ctx);
   // main.js 里线程的登记顺序：回传、出现时间、点击工作线程、预热，之后才是弹窗
-  const [report, appear, worker, warmup, refind] = threads; // refind = 0.31 换群后重找按钮
-  let done = refind ? 5 : 4;
+  // refind = 0.31 换群后重找按钮；remoteLine = 0.33 远程线（只有名单里的手机才有）
+  const [report, appear, worker, warmup, refind, remoteLine] = threads;
+  let done = threads.length;
   turn(warmup, Infinity);
 
   let ticks = 0;
@@ -501,6 +579,7 @@ function createPhone(opts = {}) {
       turn(worker, Infinity);
       turn(appear, 0);
       if (refind && ticks % 5 === 0) turn(refind, 0);
+      if (remoteLine) turn(remoteLine, 0);
       if (ticks % 25 === 0) turn(report, 1);
       for (const i of intervals) if (s.clock >= i.next) ((i.next = s.clock + i.ms), i.fn());
       for (const t of timeouts.splice(0)) s.clock >= t.at ? t.fn() : timeouts.push(t);
@@ -554,6 +633,14 @@ function createPhone(opts = {}) {
     // 最后一条自己的消息旁出现红色「重发」
     failLast: () => rows.at(-1).mark.push(node({ desc: () => '重发' })),
     circle: () => tile().b.text,
+    circleRing: () => tile().b.background.stroke,
+    // 终端那头：在服务器上给这台手机排一条命令，返回命令编号
+    remoteCmd(cmd, ...args) {
+      const id = 'c' + (s.remote.queue.length + s.remote.results.length + 1) + '_' + s.clock;
+      s.remote.queue.push({ id, cmd, args });
+      return id;
+    },
+    remoteResult: (id) => s.remote.results.find((r) => r.id === id),
     switchText: () => tile().s.text,
     log: () => disk.files[LOG] || '',
     stored: (k) => (k in disk.kv ? JSON.parse(disk.kv[k]) : undefined),
